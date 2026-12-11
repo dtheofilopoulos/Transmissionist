@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2
+- Transmissionist in the DSM main menu opens its settings in a new tab, at the address DSM was opened with (by http on the home network, where no sign-in is needed); before, DSM could show Transmissionic instead
+
 ## 1.0.1
 - Saved passwords and API keys show as dots, with the last four characters of a key, the way saved keys look in Transmissionic; typing replaces them
 - Transmissionist in the DSM main menu opens its settings after signing in, not Transmissionic

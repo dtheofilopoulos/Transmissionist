@@ -1,15 +1,22 @@
 {
-    ".url": {
+    "transmissionist.js": {
         "SYNO.SDS.Transmissionist.Instance": {
-            "type": "url",
+            "type": "app",
             "title": "Transmissionist",
             "desc": "Sign-in, web UI and subtitle settings",
             "icon": "images/transmissionist_{0}.png",
-            "protocol": "http",
-            "port": "9092",
-            "url": "/transmissionist/",
+            "version": "@VERSION@",
             "allUsers": false,
-            "grantPrivilege": "local"
+            "allowMultiInstance": false,
+            "hidden": false,
+            "appWindow": "SYNO.SDS.Transmissionist.Window",
+            "depend": ["SYNO.SDS.Transmissionist.Window"]
+        },
+        "SYNO.SDS.Transmissionist.Window": {
+            "type": "lib",
+            "title": "Transmissionist",
+            "icon": "images/transmissionist_{0}.png",
+            "depend": []
         }
     }
 }

@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -119,6 +120,7 @@ func loadConfig() error {
 		return saveConfig(c)
 	}
 	writeSubsCopy(c)
+	writePortFile(c)
 	return nil
 }
 
@@ -193,6 +195,7 @@ func saveConfig(c Config) error {
 		return err
 	}
 	writeSubsCopy(c)
+	writePortFile(c)
 	return nil
 }
 
@@ -201,6 +204,15 @@ func saveConfig(c Config) error {
 type hookConfig struct {
 	SubsConfig
 	Port int `json:"port"`
+}
+
+// writePortFile tells the DSM menu entry which port to open.
+func writePortFile(c Config) {
+	p := filepath.Join(targetDir, "ui", "port.txt")
+	if _, err := os.Stat(filepath.Dir(p)); err != nil {
+		return
+	}
+	writeFileAtomic(p, []byte(strconv.Itoa(c.Port)+"\n"), 0644)
 }
 
 func writeSubsCopy(c Config) {

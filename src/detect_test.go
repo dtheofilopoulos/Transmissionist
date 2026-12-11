@@ -23,7 +23,11 @@ func TestDetectArr(t *testing.T) {
 	defer radarr.Close()
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("<title>Something else</title>")) }))
 	defer other.Close()
-	port := func(s *httptest.Server) int { _, p, _ := net.SplitHostPort(s.Listener.Addr().String()); n, _ := strconv.Atoi(p); return n }
+	port := func(s *httptest.Server) int {
+		_, p, _ := net.SplitHostPort(s.Listener.Addr().String())
+		n, _ := strconv.Atoi(p)
+		return n
+	}
 
 	procRoot = t.TempDir()
 	defer func() { procRoot = "/proc" }()
