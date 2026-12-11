@@ -27,6 +27,14 @@ var loginPage []byte
 //go:embed web/icon.svg
 var iconSVG []byte
 
+// Manrope, the typeface Transmissionic uses (SIL Open Font License).
+//
+//go:embed web/manrope.woff2
+var manropeWOFF2 []byte
+
+//go:embed web/manrope-greek.woff2
+var manropeGreekWOFF2 []byte
+
 const cookieName = "tm_session"
 
 // Paths the NAS helper (NordVPN Transmission) checks itself with the key in
@@ -475,6 +483,15 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Write(loginPage)
+		return
+	case p == "/transmissionist/manrope.woff2", p == "/transmissionist/manrope-greek.woff2":
+		w.Header().Set("Content-Type", "font/woff2")
+		w.Header().Set("Cache-Control", "public, max-age=604800")
+		if p == "/transmissionist/manrope.woff2" {
+			w.Write(manropeWOFF2)
+		} else {
+			w.Write(manropeGreekWOFF2)
+		}
 		return
 	case p == "/transmissionist/icon.svg":
 		w.Header().Set("Content-Type", "image/svg+xml")

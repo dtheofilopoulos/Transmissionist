@@ -25,9 +25,11 @@ fi
 cp -r spk/ui stage/pkg/ui
 cp src/web/settings.html stage/pkg/ui/index.html
 cp src/web/icon.svg stage/pkg/ui/icon.svg
+cp src/web/manrope.woff2 stage/pkg/ui/manrope.woff2
+cp src/web/manrope-greek.woff2 stage/pkg/ui/manrope-greek.woff2
 chmod 755 stage/pkg/ui/index.cgi
 sed -i "s/@VERSION@/$VER-$BUILD/" stage/pkg/ui/config
-cp LICENSE stage/pkg/
+cp LICENSE THIRD_PARTY_NOTICES stage/pkg/
 tar -C stage/pkg --owner=0 --group=0 -czf stage/spk/package.tgz .
 cp -r spk/scripts spk/conf spk/WIZARD_UIFILES spk/PACKAGE_ICON.PNG spk/PACKAGE_ICON_256.PNG LICENSE stage/spk/
 SUM=$(md5sum stage/spk/package.tgz | cut -d' ' -f1)

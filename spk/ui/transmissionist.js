@@ -21,9 +21,9 @@ Ext.define("SYNO.SDS.Transmissionist.Window", {
             resizable: true,
             maximizable: true,
             minimizable: true,
-            width: 820,
-            height: 720,
-            minWidth: 400,
+            width: 780,
+            height: 680,
+            minWidth: 420,
             minHeight: 360,
             layout: "fit",
             items: [{

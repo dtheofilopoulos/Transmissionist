@@ -3,27 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0A0B0D">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1224" media="(prefers-color-scheme: dark)">
 <title>Sign in to Transmissionic</title>
 <link rel="icon" href="/transmissionist/icon.svg" type="image/svg+xml">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
 
+  @font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+    src: url("/transmissionist/manrope.woff2") format("woff2-variations"), url("/transmissionist/manrope.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+    src: url("/transmissionist/manrope-greek.woff2") format("woff2-variations"), url("/transmissionist/manrope-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
   :root {
-    --bg: #06070A;
-    --panel: #0E0F13;
-    --line: rgba(255,255,255,.08);
-    --text: #F2F4F6;
-    --muted: #8A8F98;
-    --dim: #565A62;
-    --accent: #4C8DFF;
-    --accent-hi: #74A6FF;
-    --accent-soft: rgba(76,141,255,.16);
-    --on-accent: #FFFFFF;
-    --danger: #FF6259;
-    --font: -apple-system, "Segoe UI", Roboto, ui-sans-serif, system-ui, Arial, sans-serif;
+    color-scheme: light dark;
+    --bg: #f6f7fb; --panel: #ffffff; --field: #ffffff; --line: #e6e9f0; --text: #0f172a; --muted: #5f6e84;
+    --primary: #4363ee; --primary-hi: #5673f0; --primary-text: #3b57d1; --primary-soft: rgba(67,99,238,.12); --on-primary: #ffffff;
+    --ok: #10b981; --ok-text: #047857; --bad: #dc2626; --warn: #f59e0b; --warn-text: #b45309;
+    --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r-sm: 5px; --r: 10px; --r-lg: 14px;
   }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0a1224; --panel: #111b31; --field: #0a1224; --line: #222d45; --text: #eff4fc; --muted: #9da8be;
+      --primary: #7598fe; --primary-hi: #8ea9fe; --primary-text: #8ea9fe; --primary-soft: rgba(117,152,254,.16); --on-primary: #0a1224;
+      --ok: #43d59a; --ok-text: #34d399; --bad: #fd6a76; --warn: #fcbf3c; --warn-text: #fbbf24; }
+  }
+  :root { --accent: var(--primary); --accent-hi: var(--primary-hi); --accent-text: var(--primary-text); --accent-soft: var(--primary-soft);
+    --on-accent: var(--on-primary); --danger: var(--bad); --dim: color-mix(in srgb, var(--muted) 75%, transparent);
+    --hover: color-mix(in srgb, var(--text) 6%, transparent); }
 
   html { height: 100%; }
 
@@ -61,7 +71,7 @@
     padding: 30px 26px 26px;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--r-lg);
   }
 
   .brand {
@@ -70,7 +80,7 @@
     font-weight: 700;
     letter-spacing: -.01em;
   }
-  .brand .accent { color: var(--accent); }
+  .brand .accent { color: var(--accent-text); }
 
   .subtitle {
     margin: 0 0 20px;
@@ -162,7 +172,7 @@
     border-radius: 50%;
     cursor: pointer;
   }
-  .toggle:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  .toggle:hover { color: var(--text); background: var(--hover); }
   .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .remember {
@@ -196,7 +206,7 @@
     border: 0;
     border-radius: 10px;
     cursor: pointer;
-    box-shadow: 0 8px 20px -6px rgba(76,141,255,.55);
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary) 55%, transparent);
   }
   .submit:hover { background: var(--accent-hi); }
   .submit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -215,7 +225,7 @@
     height: 3px;
     margin-top: 12px;
     border-radius: 2px;
-    background: rgba(255,255,255,.06);
+    background: var(--hover);
     overflow: hidden;
     opacity: 0;
     transition: opacity .15s ease;

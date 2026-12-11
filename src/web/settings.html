@@ -3,90 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="light dark">
 <title>Transmissionist</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
+  @font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+    src: url("manrope.woff2") format("woff2-variations"), url("manrope.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+    src: url("manrope-greek.woff2") format("woff2-variations"), url("manrope-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7fb; --panel: #ffffff; --field: #ffffff; --line: #e6e9f0; --text: #0f172a; --muted: #5f6e84;
+    --primary: #4363ee; --primary-hi: #5673f0; --primary-text: #3b57d1; --primary-soft: rgba(67,99,238,.12); --on-primary: #ffffff;
+    --ok: #10b981; --ok-text: #047857; --bad: #dc2626; --warn: #f59e0b; --warn-text: #b45309;
+    --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r-sm: 5px; --r: 10px; --r-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0a1224; --panel: #111b31; --field: #0a1224; --line: #222d45; --text: #eff4fc; --muted: #9da8be;
+      --primary: #7598fe; --primary-hi: #8ea9fe; --primary-text: #8ea9fe; --primary-soft: rgba(117,152,254,.16); --on-primary: #0a1224;
+      --ok: #43d59a; --ok-text: #34d399; --bad: #fd6a76; --warn: #fcbf3c; --warn-text: #fbbf24; }
+  }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  :root {
-    --bg: #06070A; --panel: #0E0F13; --field: #15171C; --line: rgba(255,255,255,.08);
-    --text: #F2F4F6; --muted: #8A8F98; --accent: #4C8DFF; --accent-soft: rgba(76,141,255,.16);
-    --good: #3DD68C; --bad: #FF6259; --warn: #F5B544;
-    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, Arial, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #F3F5F8; --panel: #FFFFFF; --field: #F1F3F6; --line: rgba(10,20,40,.10);
-      --text: #12151B; --muted: #5E6570; --accent: #2F6FE4; --accent-soft: rgba(47,111,228,.12);
-      --good: #128A52; --bad: #D33A31; --warn: #A86A00; }
-  }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
-  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
-    padding: max(14px, env(safe-area-inset-top)) 20px 14px; background: color-mix(in srgb, var(--bg) 85%, transparent);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-  header img { flex: none; }
-  header h1 { margin: 0; font-size: 18px; font-weight: 650; flex: 1; }
-  header .ver { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 6px; }
-  header a { white-space: nowrap; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 4px; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px 16px max(40px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
-  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; }
-  .lead { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
-  label.f { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); font-weight: 550; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  header { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
+    padding: max(24px, env(safe-area-inset-top)) 16px 0; }
+  header img { flex: none; width: 36px; height: 36px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; flex: 1; }
+  header .ver { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 8px; }
+  header a { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--r); white-space: nowrap;
+    background: var(--primary-soft); color: var(--primary-text); text-decoration: none; font-weight: 600; font-size: 14px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px max(48px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px 24px 16px; }
+  h2 { margin: 0; padding: 12px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+  .lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  label.f { display: grid; gap: 6px; margin: 10px 0; font-size: 13px; color: var(--muted); font-weight: 500; }
   input[type=text], input[type=password], input[type=url], input[type=number] {
-    font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px;
-    padding: 11px 12px; min-height: 44px; width: 100%; }
-  input:focus-visible, button:focus-visible, .chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    font: inherit; font-size: 14px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 0 12px; height: 36px; width: 100%; }
+  input::placeholder { color: var(--muted); opacity: .8; }
+  input:focus-visible, button:focus-visible, a:focus-visible, .chip:focus-within, .seg label:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .row > label.f { flex: 1 1 220px; margin: 6px 0; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--field); color: var(--text); cursor: pointer; }
-  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
-  button:disabled { opacity: .55; cursor: default; }
-  .msg { font-size: 14px; color: var(--muted); }
-  .msg.ok { color: var(--good); } .msg.bad { color: var(--bad); }
-  .status { display: grid; gap: 10px; }
-  .st { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
-  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--muted); }
-  .dot.ok { background: var(--good); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; height: 36px; padding: 0 16px; border-radius: var(--r); border: 0;
+    background: var(--primary-soft); color: var(--primary-text); cursor: pointer; white-space: nowrap; }
+  button.primary { background: var(--primary); color: var(--on-primary); }
+  button.primary:hover { background: var(--primary-hi); }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .msg.ok { color: var(--ok-text); } .msg.bad { color: var(--bad); }
+  .status { display: grid; }
+  .st { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; padding: 10px 0; }
+  .st + .st { border-top: 1px solid var(--line); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
   .st small { display: block; color: var(--muted); font-size: 13px; }
-  .note { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent);
-    border-radius: 12px; padding: 12px 14px; font-size: 14px; }
-  .note b { display: block; margin-bottom: 2px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-  .chip { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--field); font-size: 14px; cursor: pointer; user-select: none; }
+  .note { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: var(--panel);
+    border-radius: var(--r-lg); padding: 14px 24px; font-size: 14px; }
+  .note b { display: block; margin-bottom: 2px; color: var(--warn-text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .chip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
-  .chip span.n { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 13px; }
-  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; border-top: 1px solid var(--line); padding: 6px 0; }
+  .chip:has(input:checked) { background: var(--primary-soft); border-color: transparent; color: var(--primary-text); }
+  .chip span.n { color: var(--muted); font-weight: 500; margin-left: 6px; font-size: 12px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-top: 1px solid var(--line); padding: 8px 0; }
   .switch:first-of-type { border-top: 0; }
-  .switch span small { display: block; color: var(--muted); font-size: 13px; }
-  .switch input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line);
-    position: relative; cursor: pointer; transition: background .15s; margin: 0; }
-  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .switch input:checked { background: var(--accent); }
-  .switch input:checked::after { transform: translateX(18px); }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .seg label { position: relative; padding: 10px 14px; min-height: 44px; font-size: 14px; cursor: pointer; display: flex; align-items: center; }
+  .switch > span:first-child small { display: block; color: var(--muted); font-size: 13px; }
+  .switch input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 24px; border-radius: 999px; background: var(--line);
+    position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  .switch input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .switch input[type=checkbox]:checked { background: var(--primary); }
+  .switch input[type=checkbox]:checked::after { transform: translateX(20px); }
+  .seg { display: inline-flex; flex: none; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+  .seg label { position: relative; height: 30px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--muted); border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; }
   .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .seg label:has(input:checked) { background: var(--accent-soft); font-weight: 600; }
-  code { font-family: var(--mono); font-size: 13px; background: var(--field); border-radius: 6px; padding: 2px 6px; word-break: break-all; }
-  .runs { display: grid; gap: 10px; margin-top: 10px; }
+  .seg label:has(input:checked) { background: var(--primary-soft); color: var(--primary-text); }
+  code { font-family: var(--mono); font-size: 12px; background: var(--primary-soft); color: var(--text); border-radius: var(--r-sm); padding: 1px 6px; white-space: nowrap; }
+  #script { white-space: normal; overflow-wrap: anywhere; }
+  .runs { display: grid; gap: 10px; margin-top: 4px; }
   .run { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
   .run .t { color: var(--muted); }
   .run ul { margin: 4px 0 0; padding-left: 18px; }
-  details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+  details summary { cursor: pointer; color: var(--primary-text); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 520px) { header .ver { display: none; } header h1 { font-size: 17px; } section { padding: 16px; border-radius: 14px; } main { padding: 14px 10px 40px; } }
+  @media (max-width: 520px) { header .ver { display: none; } section { padding: 4px 16px 14px; } main, header { padding-left: 10px; padding-right: 10px; } }
 </style>
 </head>
 <body>
 <header>
-  <img src="icon.svg" alt="" width="30" height="30">
+  <img src="icon.svg" alt="" width="36" height="36">
   <h1>Transmissionist<span class="ver" id="ver"></span></h1>
   <a href="/transmission/web/" id="open" target="_blank" rel="noopener">Open Transmissionic</a>
 </header>
@@ -142,7 +156,7 @@
     <form id="f-subs">
       <div class="switch"><span>Sort subtitles<small>Off: the script leaves everything as it is.</small></span><input type="checkbox" name="enabled" role="switch" aria-label="Sort subtitles"></div>
       <fieldset style="border:0;padding:0;margin:10px 0 0">
-        <legend style="font-size:13px;color:var(--muted);font-weight:550">Languages to keep</legend>
+        <legend style="font-size:13px;color:var(--muted);font-weight:500">Languages to keep</legend>
         <div class="chips" id="langs"></div>
       </fieldset>
       <div class="switch"><span>Other languages<small>What happens to subtitles in a language you don't keep.</small></span>
@@ -151,9 +165,9 @@
       <div class="actions"><button class="primary" type="submit">Save</button><span class="msg" role="status"></span></div>
     </form>
 
-    <p class="lead" id="arr-none" style="margin-top:18px" hidden>Radarr and Sonarr weren't found on this NAS. When one of them runs here, it shows up so the script can be added to it.</p>
+    <p class="lead" id="arr-none" style="margin-top:12px" hidden>Radarr and Sonarr weren't found on this NAS. When one of them runs here, it shows up so the script can be added to it.</p>
     <div id="arr-box">
-    <h2 style="margin-top:22px" id="arr-title">Radarr and Sonarr</h2>
+    <h2 style="margin-top:12px;border-top:1px solid var(--line);padding-top:16px" id="arr-title">Radarr and Sonarr</h2>
     <p class="lead">Adds the script under Settings → Connect → Custom Script, run on import and upgrade. An entry that runs the old <code>tag_subs.py</code> is switched over. The script: <code id="script"></code></p>
     <form id="f-radarr" class="arr" data-kind="radarr" autocomplete="off">
       <div class="row">
