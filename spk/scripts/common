@@ -1,0 +1,12 @@
+#!/bin/sh
+# Shared by the package scripts.
+PKG=Transmissionist
+VAR="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
+DEST="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}"
+BIN="$DEST/bin/transmissionist"
+PID="$VAR/transmissionist.pid"
+
+running() {
+    pid=$(cat "$PID" 2>/dev/null)
+    [ -n "$pid" ] && [ "$(cat /proc/"$pid"/comm 2>/dev/null)" = transmissionist ]
+}

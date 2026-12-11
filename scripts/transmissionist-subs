@@ -1,0 +1,3 @@
+#!/bin/sh
+# Radarr and Sonarr: Settings → Connect → Custom Script, this file as Path.
+exec "$(dirname "$(readlink -f "$0")")/transmissionist" subs "$@"

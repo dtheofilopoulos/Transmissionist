@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Transmissionist</title>
+<link rel="icon" href="/transmissionist/icon.svg" type="image/svg+xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #06070A; --panel: #0E0F13; --field: #15171C; --line: rgba(255,255,255,.08);
+    --text: #F2F4F6; --muted: #8A8F98; --accent: #4C8DFF; --accent-soft: rgba(76,141,255,.16);
+    --good: #3DD68C; --bad: #FF6259; --warn: #F5B544;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #F3F5F8; --panel: #FFFFFF; --field: #F1F3F6; --line: rgba(10,20,40,.10);
+      --text: #12151B; --muted: #5E6570; --accent: #2F6FE4; --accent-soft: rgba(47,111,228,.12);
+      --good: #128A52; --bad: #D33A31; --warn: #A86A00; }
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+    padding: max(14px, env(safe-area-inset-top)) 20px 14px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header img { flex: none; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 650; flex: 1; }
+  header .ver { color: var(--muted); font-size: 13px; font-weight: 400; margin-left: 6px; }
+  header a { white-space: nowrap; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 4px; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px max(40px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; }
+  .lead { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  label.f { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); font-weight: 550; }
+  input[type=text], input[type=password], input[type=url], input[type=number] {
+    font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px;
+    padding: 11px 12px; min-height: 44px; width: 100%; }
+  input:focus-visible, button:focus-visible, .chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .row > label.f { flex: 1 1 220px; margin: 6px 0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--field); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { font-size: 14px; color: var(--muted); }
+  .msg.ok { color: var(--good); } .msg.bad { color: var(--bad); }
+  .status { display: grid; gap: 10px; }
+  .st { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--muted); }
+  .dot.ok { background: var(--good); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+  .st small { display: block; color: var(--muted); font-size: 13px; }
+  .note { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent);
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .note b { display: block; margin-bottom: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--field); font-size: 14px; cursor: pointer; user-select: none; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .chip span.n { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 13px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; border-top: 1px solid var(--line); padding: 6px 0; }
+  .switch:first-of-type { border-top: 0; }
+  .switch span small { display: block; color: var(--muted); font-size: 13px; }
+  .switch input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line);
+    position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(18px); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg label { position: relative; padding: 10px 14px; min-height: 44px; font-size: 14px; cursor: pointer; display: flex; align-items: center; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--accent-soft); font-weight: 600; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--field); border-radius: 6px; padding: 2px 6px; word-break: break-all; }
+  .runs { display: grid; gap: 10px; margin-top: 10px; }
+  .run { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
+  .run .t { color: var(--muted); }
+  .run ul { margin: 4px 0 0; padding-left: 18px; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 520px) { header .ver { display: none; } header h1 { font-size: 17px; } section { padding: 16px; border-radius: 14px; } main { padding: 14px 10px 40px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="/transmissionist/icon.svg" alt="" width="30" height="30">
+  <h1>Transmissionist<span class="ver" id="ver"></span></h1>
+  <a href="/transmission/web/" id="open">Open Transmissionic</a>
+</header>
+<main>
+  <div class="note" id="imported" hidden>
+    <b>Settings taken from your old run.sh</b>
+    <span id="imported-text"></span>
+    <div class="actions"><button type="button" id="imported-done">Done, I've cleaned up</button></div>
+  </div>
+
+  <section aria-labelledby="h-status">
+    <h2 id="h-status">Status</h2>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section aria-labelledby="h-login">
+    <h2 id="h-login">Sign-in</h2>
+    <p class="lead">The name and password on the sign-in page. Other Transmission apps use Transmission's own login (below).</p>
+    <form id="f-home">
+      <div class="switch"><span>No sign-in at home<small>On your home network (the NAS opened by its IP address or local name), Transmission and these settings open straight away. From outside, the sign-in page is always there.</small></span><input type="checkbox" name="home" role="switch" aria-label="No sign-in at home"></div>
+      <div class="actions" style="margin-top:4px"><span class="msg" role="status"></span></div>
+    </form>
+    <form id="f-login" autocomplete="off">
+      <label class="f" id="code-wrap" hidden>Setup code<input type="text" name="setupCode" autocomplete="one-time-code" placeholder="In Package Center → Transmissionist → View log"></label>
+      <div class="row">
+        <label class="f">User name<input type="text" name="username" autocomplete="username" required pattern="[A-Za-z0-9._@\-]{1,64}" title="Letters a–z, digits and . _ @ -"></label>
+        <label class="f" id="cur-wrap">Current password<input type="password" name="current" autocomplete="current-password"></label>
+      </div>
+      <div class="row">
+        <label class="f">New password<input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="Leave empty to keep it"></label>
+        <label class="f">New password again<input type="password" name="password2" autocomplete="new-password"></label>
+      </div>
+      <div class="actions"><button class="primary" type="submit">Save</button><button type="button" id="signout-all">Sign out everywhere else</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-tr">
+    <h2 id="h-tr">Transmission</h2>
+    <p class="lead">Where Transmission runs, and its own login (Transmission → Settings → Remote). Added to every request after you sign in. Other Transmission apps are let in with this same login, so without one they have to use the sign-in page.</p>
+    <form id="f-tr" autocomplete="off">
+      <label class="f">Address<input type="url" name="url" required placeholder="http://127.0.0.1:9091"></label>
+      <div class="row">
+        <label class="f">User name<input type="text" name="user" autocomplete="off"></label>
+        <label class="f">Password<input type="password" name="password" autocomplete="new-password"></label>
+      </div>
+      <div class="actions"><button class="primary" type="submit">Save and test</button><button type="button" id="test">Test</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-subs">
+    <h2 id="h-subs">Subtitles</h2>
+    <p class="lead">After Radarr or Sonarr imports a movie or episode, its subtitles are named so Jellyfin and Plex find them (<code>Movie.el.srt</code>), in the languages you keep. A subtitle whose language can't be told is always kept, as <code>Movie.und.srt</code>.</p>
+    <form id="f-subs">
+      <div class="switch"><span>Sort subtitles<small>Off: the script leaves everything as it is.</small></span><input type="checkbox" name="enabled" role="switch" aria-label="Sort subtitles"></div>
+      <fieldset style="border:0;padding:0;margin:10px 0 0">
+        <legend style="font-size:13px;color:var(--muted);font-weight:550">Languages to keep</legend>
+        <div class="chips" id="langs"></div>
+      </fieldset>
+      <div class="switch"><span>Other languages<small>What happens to subtitles in a language you don't keep.</small></span>
+        <span class="seg" role="radiogroup" aria-label="Other languages"><label><input type="radio" name="others" value="delete">Remove</label><label><input type="radio" name="others" value="tag">Keep, named</label></span></div>
+      <div class="switch"><span>Convert to UTF-8<small>Subtitles in old code pages (Greek Windows-1253, say) show up garbled in some players.</small></span><input type="checkbox" name="utf8" role="switch" aria-label="Convert to UTF-8"></div>
+      <div class="actions"><button class="primary" type="submit">Save</button><span class="msg" role="status"></span></div>
+    </form>
+
+    <h2 style="margin-top:22px">Radarr and Sonarr</h2>
+    <p class="lead">Adds the script under Settings → Connect → Custom Script, run on import and upgrade. An entry that runs the old <code>tag_subs.py</code> is switched over. The script: <code id="script"></code></p>
+    <form id="f-radarr" class="arr" data-kind="radarr" autocomplete="off">
+      <div class="row">
+        <label class="f">Radarr address<input type="url" name="url" placeholder="http://127.0.0.1:7878"></label>
+        <label class="f">API key<input type="password" name="key" autocomplete="off" placeholder="Settings → General → API Key"></label>
+      </div>
+      <div class="actions"><button type="submit">Add to Radarr</button><span class="msg" role="status"></span></div>
+    </form>
+    <form id="f-sonarr" class="arr" data-kind="sonarr" autocomplete="off">
+      <div class="row">
+        <label class="f">Sonarr address<input type="url" name="url" placeholder="http://127.0.0.1:8989"></label>
+        <label class="f">API key<input type="password" name="key" autocomplete="off" placeholder="Settings → General → API Key"></label>
+      </div>
+      <div class="actions"><button type="submit">Add to Sonarr</button><span class="msg" role="status"></span></div>
+    </form>
+    <details id="runs-wrap"><summary>Recent subtitle runs</summary><div class="runs" id="runs"></div></details>
+  </section>
+
+  <section aria-labelledby="h-web">
+    <h2 id="h-web">Web UI</h2>
+    <p class="lead">Transmissionic is served from Transmissionist's own copy, so a Transmission update, which puts back Transmission's plain web page, changes nothing here.</p>
+    <form id="f-web">
+      <div class="switch"><span>Serve Transmissionic<small>Off: Transmission's own web folder is shown instead.</small></span><input type="checkbox" name="enabled" role="switch" aria-label="Serve Transmissionic"></div>
+      <div class="switch"><span>Update automatically<small>Checks for a new release every 6 hours.</small></span><input type="checkbox" name="auto" role="switch" aria-label="Update automatically"></div>
+      <div class="actions"><button class="primary" type="submit">Save</button><button type="button" id="update">Update now</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-port">
+    <h2 id="h-port">Port and HTTPS</h2>
+    <p class="lead">One port answers both http:// and https://. HTTPS uses your QuickConnect certificate, which the package's root task copies from DSM and keeps up to date.</p>
+    <form id="f-port">
+      <div class="row">
+        <label class="f" style="flex:0 1 160px">Port<input type="number" name="port" min="1024" max="65535" required></label>
+      </div>
+      <div class="switch"><span>HTTPS<small>When a certificate is there.</small></span><input type="checkbox" name="https" role="switch" aria-label="HTTPS"></div>
+      <div class="actions"><button class="primary" type="submit">Save</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+</main>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+let state = null;
+
+async function api(path, body) {
+  const r = await fetch('/transmissionist/api/' + path, body === undefined ? { cache: 'no-store' } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  if (r.status === 401) { location.href = '/login'; throw new Error('Signed out'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+function say(form, text, ok) {
+  const m = $('.msg', form);
+  m.textContent = text || '';
+  m.className = 'msg' + (ok === true ? ' ok' : ok === false ? ' bad' : '');
+}
+
+function busy(form, on) { form.querySelectorAll('button').forEach(b => b.disabled = on); }
+
+function when(t) {
+  const d = new Date(t);
+  return isNaN(d) ? '' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function stItem(kind, title, detail) {
+  const el = document.createElement('div');
+  el.className = 'st';
+  const dot = document.createElement('span'); dot.className = 'dot ' + kind; dot.setAttribute('aria-hidden', 'true');
+  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = { ok: 'Fine: ', bad: 'Problem: ', warn: 'Note: ' }[kind] || '';
+  const txt = document.createElement('span'); txt.textContent = title;
+  txt.prepend(sr);
+  if (detail) { const s = document.createElement('small'); s.textContent = detail; txt.appendChild(s); }
+  el.append(dot, txt);
+  return el;
+}
+
+function renderStatus(s, test) {
+  const box = $('#status'); box.replaceChildren();
+  const g = s.gateway;
+  if (g.listening) {
+    box.append(stItem('ok', `Sign-in page on port ${g.port}` + (g.httpsNow ? ' (http and https)' : ' (http only)'),
+      g.httpsNow && g.cert ? `Certificate for ${g.cert.names.slice(0, 2).join(', ')}, valid until ${when(g.cert.expires)}` : ''));
+  } else {
+    box.append(stItem('bad', g.error || 'The sign-in page isn’t running',
+      'If the old run.sh is still started by Task Scheduler, stop it: the root task of this package does that for you.'));
+  }
+  if (g.https && !g.httpsNow) {
+    box.append(stItem('warn', 'No certificate yet, so https:// doesn’t work',
+      'Add the root task (see the package’s description), or run it once now: Control Panel → Task Scheduler → select it → Run.'));
+  }
+  if (test) box.append(stItem(test.ok ? 'ok' : 'bad', test.text));
+  const w = s.webui;
+  if (w.enabled) {
+    box.append(w.served ? stItem('ok', 'Transmissionic ' + (w.state.installed || ''), 'Served from this package, so Transmission updates don’t replace it.')
+      : stItem('warn', 'Transmissionic isn’t downloaded yet', w.state.error || 'It is fetched from GitHub; Transmission’s own page is shown until then.'));
+  }
+  if (!s.login.user) box.append(stItem('bad', 'No sign-in yet', 'Choose a user name and password below. Until then this page opens only from your home network.'));
+}
+
+function setupMode(s) {
+  state = s;
+  $('#ver').textContent = s.version;
+  document.querySelectorAll('main > section, #imported').forEach(el => { el.hidden = !el.contains($('#f-login')); });
+  $('#f-home').hidden = true;
+  $('#open').hidden = true;
+  $('#code-wrap').hidden = false;
+  $('#cur-wrap').hidden = true;
+  $('#signout-all').hidden = true;
+  $('#h-login').textContent = 'Choose the sign-in';
+  const f = $('#f-login');
+  f.password.placeholder = 'At least 8 characters';
+  f.password.required = true;
+}
+
+function render(s) {
+  state = s;
+  document.querySelectorAll('main > section').forEach(el => { el.hidden = false; });
+  $('#open').hidden = false; $('#code-wrap').hidden = true; $('#signout-all').hidden = false; $('#f-home').hidden = false;
+  $('#h-login').textContent = 'Sign-in';
+  const lf0 = $('#f-login'); lf0.password.placeholder = 'Leave empty to keep it'; lf0.password.required = false;
+  $('#ver').textContent = s.version;
+  const lf = $('#f-login');
+  lf.username.value = s.login.user || '';
+  $('#cur-wrap').hidden = !s.login.user || s.login.atHome;
+  $('#f-home').home.checked = s.login.homeNoLogin;
+  const tf = $('#f-tr');
+  tf.url.value = s.transmission.url; tf.user.value = s.transmission.user || '';
+  tf.password.value = ''; tf.password.placeholder = s.transmission.hasPassword ? 'Saved (leave empty to keep)' : '';
+  const sf = $('#f-subs');
+  sf.enabled.checked = s.subs.enabled; sf.utf8.checked = s.subs.utf8;
+  sf.querySelector(`input[name=others][value=${s.subs.others}]`).checked = true;
+  const keep = new Set(s.subs.keep);
+  const box = $('#langs'); box.replaceChildren();
+  for (const l of s.languages) {
+    const lab = document.createElement('label'); lab.className = 'chip';
+    const i = document.createElement('input'); i.type = 'checkbox'; i.value = l.code; i.checked = keep.has(l.code);
+    lab.append(i, document.createTextNode(l.name));
+    if (l.native && l.native !== l.name) { const n = document.createElement('span'); n.className = 'n'; n.textContent = l.native; lab.append(n); }
+    box.append(lab);
+  }
+  $('#script').textContent = s.script;
+  for (const k of ['radarr', 'sonarr']) {
+    const f = $('#f-' + k);
+    f.url.value = s[k].url || '';
+    f.key.value = ''; f.key.placeholder = s[k].hasKey ? 'Saved (leave empty to keep)' : 'Settings → General → API Key';
+  }
+  const rb = $('#runs'); rb.replaceChildren();
+  if (!s.runs.length) { const p = document.createElement('p'); p.className = 'msg'; p.textContent = 'None yet.'; rb.append(p); }
+  for (const run of s.runs) {
+    const d = document.createElement('div'); d.className = 'run';
+    const t = document.createElement('div'); t.className = 't'; t.textContent = when(run.at) + ' · ' + run.video.split('/').pop();
+    const ul = document.createElement('ul');
+    for (const line of run.lines || []) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
+    d.append(t, ul); rb.append(d);
+  }
+  const wf = $('#f-web'); wf.enabled.checked = s.webui.enabled; wf.auto.checked = s.webui.auto;
+  const pf = $('#f-port'); pf.port.value = s.gateway.port; pf.https.checked = s.gateway.https;
+  const imp = $('#imported');
+  imp.hidden = !s.importedFrom;
+  if (s.importedFrom) {
+    $('#imported-text').textContent = `The sign-in and Transmission's login came from ${s.importedFrom}. Delete that file (it holds the passwords in plain text, on a shared folder) and change both passwords. The button below also signs out every other browser, since the old file held the key to their sessions.`;
+  }
+  renderStatus(s, lastTest);
+}
+
+let lastTest = null;
+async function load() {
+  const s = await api('state');
+  if (s.setup) setupMode(s); else render(s);
+}
+
+$('#f-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.password.value !== f.password2.value) return say(f, 'The new passwords don’t match.', false);
+  if ((state.setup || !state.login.user) && !f.password.value) return say(f, 'Choose a password.', false);
+  busy(f, true);
+  try {
+    await api('login', { username: f.username.value.trim(), password: f.password.value, current: f.current.value, setupCode: f.setupCode.value });
+    f.setupCode.value = '';
+    f.password.value = f.password2.value = f.current.value = '';
+    say(f, 'Saved.', true); await load();
+  } catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#f-home').home.addEventListener('change', async (e) => {
+  const f = $('#f-home');
+  try { await api('home', { homeNoLogin: e.target.checked }); say(f, e.target.checked ? 'At home, no sign-in.' : 'The sign-in page everywhere.', true); }
+  catch (err) { say(f, err.message, false); e.target.checked = !e.target.checked; }
+});
+
+$('#signout-all').addEventListener('click', async () => {
+  const f = $('#f-login'); busy(f, true);
+  try { await api('signout-everywhere', {}); say(f, 'Every other browser and phone has to sign in again.', true); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#f-tr').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; busy(f, true); say(f, 'Testing…');
+  try {
+    const keep = !f.password.value && state.transmission.hasPassword;
+    const j = await api('transmission', { url: f.url.value.trim(), user: f.user.value.trim(), password: f.password.value, keepPassword: keep });
+    lastTest = j.test; say(f, j.test.text, j.test.ok); await load();
+  } catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#test').addEventListener('click', async () => {
+  const f = $('#f-tr'); busy(f, true); say(f, 'Testing…');
+  try { const j = await api('test', {}); lastTest = j.test; say(f, j.test.text, j.test.ok); renderStatus(state, lastTest); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#f-subs').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; busy(f, true);
+  const keep = [...$('#langs').querySelectorAll('input:checked')].map(i => i.value);
+  try {
+    await api('subs', { enabled: f.enabled.checked, keep, others: f.querySelector('input[name=others]:checked').value, utf8: f.utf8.checked });
+    say(f, keep.length ? 'Saved.' : 'Saved. With no language chosen, every subtitle is kept and named.', true); await load();
+  } catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+document.querySelectorAll('form.arr').forEach(f => f.addEventListener('submit', async (e) => {
+  e.preventDefault(); busy(f, true); say(f, 'Connecting…');
+  try { const j = await api('arr', { kind: f.dataset.kind, url: f.url.value.trim(), key: f.key.value.trim() }); say(f, j.message, true); await load(); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+}));
+
+$('#f-web').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; busy(f, true);
+  try { await api('webui', { enabled: f.enabled.checked, auto: f.auto.checked }); say(f, 'Saved.', true); await load(); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#update').addEventListener('click', async () => {
+  const f = $('#f-web'); busy(f, true); say(f, 'Checking…');
+  try {
+    await api('webui', { update: true });
+    for (let i = 0; i < 200; i++) {
+      await new Promise(r => setTimeout(r, 1500));
+      const s = await api('state');
+      const st = s.webui.state;
+      if (!st.running) { render(s); say(f, st.error ? st.error : 'Transmissionic ' + (st.installed || '') + ' is in place.', !st.error); break; }
+      say(f, { downloading: 'Downloading…', unpacking: 'Installing…' }[st.step] || 'Checking…');
+    }
+  } catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#f-port').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; busy(f, true);
+  const port = parseInt(f.port.value, 10);
+  try {
+    await api('port', { port, https: f.https.checked });
+    if (port !== state.gateway.port) {
+      say(f, 'Saved. Opening it on the new port… (the DSM main menu link keeps opening port 9092)', true);
+      setTimeout(() => { const u = new URL(location.href); u.port = String(port); location.href = u.toString(); }, 1500);
+      return;
+    }
+    say(f, 'Saved.', true); setTimeout(load, 1200);
+  } catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#imported-done').addEventListener('click', async () => { await api('imported-done', {}); load(); });
+
+load().then(async () => {
+  if (state.setup) return;
+  try { const j = await api('test', {}); lastTest = j.test; renderStatus(state, lastTest); } catch (e) { /* shown on demand */ }
+}).catch(err => { $('#status').textContent = err.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0B0D">
+<title>Sign in to Transmissionic</title>
+<link rel="icon" href="/transmissionist/icon.svg" type="image/svg+xml">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #06070A;
+    --panel: #0E0F13;
+    --line: rgba(255,255,255,.08);
+    --text: #F2F4F6;
+    --muted: #8A8F98;
+    --dim: #565A62;
+    --accent: #4C8DFF;
+    --accent-hi: #74A6FF;
+    --accent-soft: rgba(76,141,255,.16);
+    --on-accent: #FFFFFF;
+    --danger: #FF6259;
+    --font: -apple-system, "Segoe UI", Roboto, ui-sans-serif, system-ui, Arial, sans-serif;
+  }
+
+  html { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding:
+      max(24px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: currentColor;
+    vertical-align: middle;
+  }
+  .error .material-symbols-outlined { width: 17px; height: 17px; }
+  .error[hidden] { display: none; }
+  .logo { display: block; width: 64px; height: 64px; margin: 0 auto 10px; }
+
+  .card {
+    width: min(100%, 388px);
+    padding: 30px 26px 26px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .brand {
+    margin: 0 0 3px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .brand .accent { color: var(--accent); }
+
+  .subtitle {
+    margin: 0 0 20px;
+    font-size: .875rem;
+    color: var(--muted);
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 0 0 22px;
+  }
+
+  form { display: grid; gap: 4px; }
+
+  .field {
+    position: relative;
+    height: 54px;
+    border-radius: 10px 10px 0 0;
+    transition: background .15s ease;
+  }
+  .field .icon {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--dim);
+    pointer-events: none;
+    transition: color .15s ease;
+  }
+  .field input {
+    width: 100%;
+    height: 100%;
+    padding: 14px 8px 0 34px;
+    font: 400 .975rem/1 var(--font);
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: inherit;
+    outline: none;
+  }
+  .field.pw input { padding-right: 40px; }
+  .field label {
+    position: absolute;
+    left: 34px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: .95rem;
+    pointer-events: none;
+    transition: transform .15s ease, font-size .15s ease, color .15s ease, top .15s ease;
+  }
+  .field input:focus,
+  .field input:not(:placeholder-shown) {
+    border-bottom-color: var(--accent);
+  }
+  .field.is-active {
+    background: var(--accent-soft);
+  }
+  .field.is-active input {
+    border-bottom-color: var(--accent);
+  }
+  .field.is-active .icon {
+    color: var(--accent);
+  }
+  .field.is-active label {
+    top: 13px;
+    font-size: .7rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .field input[aria-invalid="true"] { border-bottom-color: var(--danger); }
+  .field input[aria-invalid="true"] ~ label { color: var(--danger); }
+  .field input[aria-invalid="true"] ~ .icon { color: var(--danger); }
+
+  .toggle {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .toggle:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .remember {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 4px;
+    font-size: .875rem;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .remember input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .remember input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .submit {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 46px;
+    margin-top: 18px;
+    font: 600 .95rem/1 var(--font);
+    letter-spacing: .01em;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -6px rgba(76,141,255,.55);
+  }
+  .submit:hover { background: var(--accent-hi); }
+  .submit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .submit[aria-disabled="true"] { opacity: .8; cursor: progress; box-shadow: none; }
+  .submit .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.35);
+    transform: scale(0);
+    animation: ripple .5s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+
+  .progress {
+    height: 3px;
+    margin-top: 12px;
+    border-radius: 2px;
+    background: rgba(255,255,255,.06);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity .15s ease;
+  }
+  .card[data-state="loading"] .progress,
+  .card[data-state="done"] .progress { opacity: 1; }
+  .progress span {
+    display: block;
+    height: 100%;
+    width: 40%;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .card[data-state="loading"] .progress span { animation: slide 1s ease-in-out infinite; }
+  .card[data-state="done"] .progress span { width: 100%; animation: none; }
+  @keyframes slide {
+    0%   { transform: translateX(-120%); }
+    100% { transform: translateX(280%); }
+  }
+
+  .error {
+    margin: 14px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8125rem;
+    color: var(--danger);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @keyframes shake {
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .card.shake { animation: shake .32s ease-in-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card.shake,
+    .progress span,
+    .submit .ripple { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Zm2 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></symbol><symbol id="i-visibility" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></symbol><symbol id="i-visibility_off" viewBox="0 0 24 24"><path d="M2.8 4.2 4.2 2.8l17 17-1.4 1.4-3.2-3.2A11 11 0 0 1 12 19C6.5 19 2.7 14.8 1.5 12a13 13 0 0 1 4-4.9L2.8 4.2ZM12 5c5.5 0 9.3 4.2 10.5 7a13.2 13.2 0 0 1-3.2 4.3L16 13a4 4 0 0 0-5-5L8.6 5.6A10.6 10.6 0 0 1 12 5Zm-4 7a4 4 0 0 0 5.4 3.8L8.2 10.6c-.1.4-.2.9-.2 1.4Z"/></symbol><symbol id="i-error" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></symbol></svg>
+  <main class="card" id="card" data-state="idle">
+    <img class="logo" src="/transmissionist/icon.svg" alt="" width="64" height="64">
+    <h1 class="brand">Transmiss<span class="accent">ionic</span></h1>
+    <p class="subtitle">Sign in to continue</p>
+    <hr class="divider">
+
+    <form id="login" novalidate>
+      <div class="field">
+        <svg class="material-symbols-outlined icon" aria-hidden="true"><use href="#i-person"/></svg>
+        <input id="username" name="username" type="text" placeholder=" " autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus aria-describedby="error">
+        <label for="username">Username</label>
+      </div>
+
+      <div class="field pw">
+        <svg class="material-symbols-outlined icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <input id="password" name="password" type="password" placeholder=" " autocomplete="current-password" required aria-describedby="error">
+        <label for="password">Password</label>
+        <button class="toggle" id="toggle" type="button" aria-pressed="false" aria-label="Show password">
+          <svg class="material-symbols-outlined" id="toggle-icon" aria-hidden="true"><use href="#i-visibility"/></svg>
+        </button>
+      </div>
+
+      <label class="remember">
+        <input type="checkbox" id="remember" name="remember">
+        Keep me signed in for 30 days
+      </label>
+
+      <p class="error" id="error" role="alert" hidden>
+        <svg class="material-symbols-outlined" aria-hidden="true"><use href="#i-error"/></svg>
+        <span id="error-text"></span>
+      </p>
+
+      <button class="submit" id="submit" type="submit" aria-disabled="false"><span class="label">Sign in</span></button>
+      <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+    </form>
+
+    <p class="sr" id="status" role="status"></p>
+  </main>
+
+<script>
+  const card = document.getElementById('card');
+  const form = document.getElementById('login');
+  const user = document.getElementById('username');
+  const pass = document.getElementById('password');
+  const remember = document.getElementById('remember');
+  const toggle = document.getElementById('toggle');
+  const toggleIcon = document.getElementById('toggle-icon');
+  const submit = document.getElementById('submit');
+  const errorEl = document.getElementById('error');
+  const errorText = document.getElementById('error-text');
+  const statusEl = document.getElementById('status');
+
+  const labels = { idle: 'Sign in', loading: 'Signing in', done: 'Signed in' };
+
+  function setState(state) {
+    card.dataset.state = state;
+    submit.setAttribute('aria-disabled', String(state !== 'idle'));
+    submit.querySelector('.label').textContent = labels[state];
+    statusEl.textContent = state === 'idle' ? '' : labels[state];
+  }
+
+  function clearError() {
+    errorEl.hidden = true;
+    errorText.textContent = '';
+    user.removeAttribute('aria-invalid');
+    pass.removeAttribute('aria-invalid');
+  }
+
+  function fail(message, badCredentials) {
+    setState('idle');
+    errorText.textContent = message;
+    errorEl.hidden = false;
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    if (badCredentials) {
+      user.setAttribute('aria-invalid', 'true');
+      pass.setAttribute('aria-invalid', 'true');
+      pass.value = '';
+      syncFieldState(pass);
+      pass.focus();
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    const show = pass.type === 'password';
+    pass.type = show ? 'text' : 'password';
+    toggleIcon.querySelector('use').setAttribute('href', show ? '#i-visibility_off' : '#i-visibility');
+    toggle.setAttribute('aria-pressed', String(show));
+    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+
+  submit.addEventListener('click', (e) => {
+    if (submit.getAttribute('aria-disabled') === 'true') return;
+    const r = submit.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    const size = Math.max(r.width, r.height) * 1.2;
+    ripple.className = 'ripple';
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - r.left - size / 2) + 'px';
+    ripple.style.top = (e.clientY - r.top - size / 2) + 'px';
+    submit.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
+  });
+
+  user.addEventListener('input', clearError);
+  pass.addEventListener('input', clearError);
+
+  function syncFieldState(input) {
+    const field = input.closest('.field');
+    const active = document.activeElement === input || input.value.length > 0;
+    field.classList.toggle('is-active', active);
+  }
+  [user, pass].forEach((input) => {
+    syncFieldState(input);
+    input.addEventListener('focus', () => syncFieldState(input));
+    input.addEventListener('blur', () => syncFieldState(input));
+    input.addEventListener('input', () => syncFieldState(input));
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (card.dataset.state !== 'idle') return;
+
+    clearError();
+    if (!user.value || !pass.value) {
+      fail('Enter your username and password.', false);
+      (user.value ? pass : user).focus();
+      return;
+    }
+
+    setState('loading');
+    try {
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: user.value,
+          password: pass.value,
+          remember: remember.checked
+        })
+      });
+
+      if (res.ok) {
+        setState('done');
+        setTimeout(() => location.replace('/'), 450);
+        return;
+      }
+      if (res.status === 401) {
+        fail('Incorrect username or password. Check both and try again.', true);
+      } else if (res.status === 429) {
+        fail('Too many attempts. Wait a few minutes and try again.', false);
+      } else {
+        fail('The server returned an error. Try again in a moment.', false);
+      }
+    } catch (err) {
+      fail('Can\u2019t reach the server. Check your connection and try again.', false);
+    }
+  });
+
+  // Already signed in? Skip the form.
+  fetch('/auth/check', { credentials: 'same-origin' })
+    .then((res) => { if (res.ok) location.replace('/'); })
+    .catch(() => {});
+</script>
+</body>
+</html>

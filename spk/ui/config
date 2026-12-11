@@ -1,0 +1,15 @@
+{
+    ".url": {
+        "SYNO.SDS.Transmissionist.Instance": {
+            "type": "url",
+            "title": "Transmissionist",
+            "desc": "Sign-in, web UI and subtitle settings",
+            "icon": "images/transmissionist_{0}.png",
+            "protocol": "http",
+            "port": "9092",
+            "url": "/transmissionist/",
+            "allUsers": false,
+            "grantPrivilege": "local"
+        }
+    }
+}

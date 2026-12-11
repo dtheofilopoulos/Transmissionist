@@ -1,0 +1,67 @@
+[
+    {
+        "step_title": "Sign-in",
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "The name and password for the sign-in page. If you used the old run.sh, leave these empty: its settings are taken over. You can also set them later in Transmissionist's settings, from your home network.",
+                "subitems": [
+                    {
+                        "key": "wizard_login_user",
+                        "desc": "User name",
+                        "defaultValue": "",
+                        "validator": { "allowBlank": true }
+                    }
+                ]
+            },
+            {
+                "type": "password",
+                "subitems": [
+                    {
+                        "key": "wizard_login_password",
+                        "desc": "Password",
+                        "validator": { "allowBlank": true }
+                    }
+                ]
+            },
+            {
+                "type": "textfield",
+                "desc": "Transmission's own login (Transmission → Settings → Remote), added for you after you sign in. Leave empty if Transmission has none, or if run.sh had it.",
+                "subitems": [
+                    {
+                        "key": "wizard_tr_user",
+                        "desc": "Transmission user name",
+                        "defaultValue": "",
+                        "validator": { "allowBlank": true }
+                    }
+                ]
+            },
+            {
+                "type": "password",
+                "subitems": [
+                    {
+                        "key": "wizard_tr_password",
+                        "desc": "Transmission password",
+                        "validator": { "allowBlank": true }
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "step_title": "HTTPS and the old run.sh",
+        "items": [
+            {
+                "type": "singleselect",
+                "desc": "One task gives Transmissionist your QuickConnect certificate (only root can read DSM's certificates) and stops the old run.sh. In Control Panel → Task Scheduler, edit the boot-up task that ran run.sh (or create a Triggered Task → User-defined script, user root, event Boot-up) and set its command to:<br><br><b>/usr/local/libexec/transmissionist/root-helper.sh || sh /var/packages/Transmissionist/target/bin/root-helper.sh install</b><br><br>Then select it and click Run once. The first run puts a copy of the task in a place only root can change, and from then on only that copy runs, at boot and every day.",
+                "subitems": [
+                    {
+                        "key": "wizard_task_ack",
+                        "desc": "I'll set up the task",
+                        "defaultValue": true
+                    }
+                ]
+            }
+        ]
+    }
+]

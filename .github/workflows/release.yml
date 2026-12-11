@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# One release at a time; a newer push waits instead of racing this one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+
+      - name: Check and test
+        run: |
+          cd src && go mod tidy && go vet ./... && go test -race ./...
+
+      - name: Build the package
+        id: build
+        run: |
+          SPK=$(./build.sh ${{ github.run_number }} | tail -1)
+          VER=$(cat VERSION)-$(printf '%04d' ${{ github.run_number }})
+          echo "spk=$SPK" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=$(awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2)
+          TAG="${{ steps.build.outputs.tag }}"
+          for i in 1 2 3; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              # Re-run of the same build: replace the package, keep the release
+              gh release upload "$TAG" "${{ steps.build.outputs.spk }}" --clobber && break
+            else
+              gh release create "$TAG" "${{ steps.build.outputs.spk }}" \
+                --title "Transmissionist ${{ steps.build.outputs.version }}" \
+                --notes "$NOTES" --latest && break
+            fi
+            [ $i = 3 ] && exit 1; sleep 20
+          done
+          # Keep the three newest releases
+          gh release list --limit 100 --json tagName --jq '.[3:][].tagName' | while read -r t; do
+            gh release delete "$t" --yes --cleanup-tag || true
+          done
+
+      - name: Build the Package Center source
+        run: |
+          python3 tools/make_index.py "${{ steps.build.outputs.spk }}" "${{ steps.build.outputs.tag }}"
+          cp site/icon.png site/icons/icon_1024.png 2>/dev/null || true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  # Package Center source. A separate job, so the uploaded site is fully
+  # registered before the deploy asks for it, with retries for GitHub hiccups.
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d3.outputs.page_url || steps.d2.outputs.page_url || steps.d1.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: d1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 60
+      - id: d2
+        if: steps.d1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.d2.outcome == 'failure'
+        run: sleep 120
+      - id: d3
+        if: steps.d2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Check that Package Center sees the new version
+        run: |
+          URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/index.json"
+          for i in $(seq 1 20); do
+            V=$(curl -fsS "$URL?t=$(date +%s)" | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])' 2>/dev/null)
+            [ "$V" = "${{ needs.build.outputs.version }}" ] && { echo "Live: $V"; exit 0; }
+            sleep 30
+          done
+          echo "::warning::index.json still shows $V; the hourly Package Center check will republish it"
