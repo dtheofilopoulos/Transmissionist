@@ -164,7 +164,7 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write(settingsPage)
 		return
 	}
-	if inSetup() {
+	if inSetup() && !fromDSMWindow(r) {
 		// Before the first sign-in: only the page and setting the sign-in.
 		if r.Method == http.MethodGet && p == "/transmissionist/api/state" {
 			writeJSON(w, 200, map[string]any{"setup": true, "version": version})
@@ -204,7 +204,7 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		c := currentConfig()
-		if inSetup() {
+		if inSetup() && !fromDSMWindow(r) {
 			ip := clientIP(r)
 			if !fails.reserve(ip) {
 				writeJSON(w, 429, map[string]string{"error": "Too many tries. Wait a few minutes."})
@@ -220,7 +220,11 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if !inSetup() && !atHome(r) && (in.Password != "" || in.Username != c.LoginUser) {
+		if inSetup() && in.Password == "" {
+			writeJSON(w, 400, map[string]string{"error": "Choose a password."})
+			return
+		}
+		if !inSetup() && !atHome(r) && !fromDSMWindow(r) && (in.Password != "" || in.Username != c.LoginUser) {
 			if !checkPasswordLimited(c.LoginHash, in.Current) {
 				writeJSON(w, 403, map[string]string{"error": "The current password isn't right."})
 				return
@@ -519,7 +523,7 @@ func stateJSON(r *http.Request) map[string]any {
 	found := detectArr()
 	return map[string]any{
 		"version": version,
-		"login":   map[string]any{"user": c.LoginUser, "sessionHours": c.SessionHours, "rememberDays": c.RememberDays, "homeNoLogin": c.HomeNoLogin, "atHome": atHome(r)},
+		"login":   map[string]any{"user": c.LoginUser, "sessionHours": c.SessionHours, "rememberDays": c.RememberDays, "homeNoLogin": c.HomeNoLogin, "atHome": atHome(r) || fromDSMWindow(r)},
 		"gateway": map[string]any{
 			"port": c.Port, "https": c.TLS != "off", "listening": listening, "error": listenErr,
 			"httpsNow": https, "cert": cert, "rootTask": certErr == nil,

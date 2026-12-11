@@ -1,25 +1,7 @@
-// Transmissionist in the DSM main menu: opens its settings page in a new
-// browser tab, on the same NAS address DSM was opened with, so the settings
-// (not Transmissionic) open whatever address and protocol DSM uses. The
-// small window stays only if the browser blocked the new tab, with a link.
+// Transmissionist in the DSM main menu: its settings in a DSM window, like
+// other packages. The page is served by DSM (index.html); its requests go
+// through index.cgi, which checks the DSM sign-in.
 Ext.ns("SYNO.SDS.Transmissionist");
-
-SYNO.SDS.Transmissionist.url = function () {
-    var port = "9092";
-    try {
-        var x = new XMLHttpRequest();
-        x.open("GET", "/webman/3rdparty/Transmissionist/port.txt?" + Date.now(), false);
-        x.send(null);
-        if (x.status === 200 && /^\d{2,5}$/.test(x.responseText.trim())) { port = x.responseText.trim(); }
-    } catch (e) {}
-    var host = window.location.hostname;
-    // By IP address or a local name the certificate doesn't cover: http,
-    // which needs no sign-in at home anyway. By name: the same as DSM.
-    var local = /^[0-9.]+$/.test(host) || host.indexOf(":") >= 0 || host.indexOf(".") < 0 || /\.(local|lan|home|internal)$/.test(host);
-    var proto = local ? "http:" : window.location.protocol;
-    if (host.indexOf(":") >= 0) { host = "[" + host + "]"; }
-    return proto + "//" + host + ":" + port + "/transmissionist/";
-};
 
 Ext.define("SYNO.SDS.Transmissionist.Instance", {
     extend: "SYNO.SDS.AppInstance",
@@ -32,32 +14,23 @@ Ext.define("SYNO.SDS.Transmissionist.Instance", {
 Ext.define("SYNO.SDS.Transmissionist.Window", {
     extend: "SYNO.SDS.AppWindow",
     constructor: function (config) {
-        var url = SYNO.SDS.Transmissionist.url();
-        var tab = null;
-        try {
-            tab = window.open(url, "_blank");
-            if (tab) { tab.opener = null; }
-        } catch (e) {}
-        var opened = !!tab;
+        var token = "";
+        try { token = SYNO.SDS.Session.SynoToken || ""; } catch (e) {}
+        var src = "/webman/3rdparty/Transmissionist/index.html#t=" + encodeURIComponent(token);
         config = Ext.apply({
-            resizable: false,
-            maximizable: false,
-            width: 420,
-            height: 170,
+            resizable: true,
+            maximizable: true,
+            minimizable: true,
+            width: 820,
+            height: 720,
+            minWidth: 400,
+            minHeight: 360,
             layout: "fit",
             items: [{
                 xtype: "box",
-                autoEl: {
-                    tag: "div",
-                    style: "padding:24px;font:14px/1.5 sans-serif",
-                    html: "Transmissionist's settings open in a new tab.<br><br><a href=\"" + Ext.util.Format.htmlEncode(url) +
-                        "\" target=\"_blank\" rel=\"noopener\" style=\"font-weight:600\">Open Transmissionist</a>"
-                }
+                autoEl: { tag: "iframe", src: src, frameborder: 0, style: "width:100%;height:100%;border:0;display:block" }
             }]
         }, config);
         this.callParent([config]);
-        if (opened) {
-            this.on("afterrender", function () { this.close(); }, this, { delay: 50 });
-        }
     }
 });

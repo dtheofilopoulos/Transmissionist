@@ -63,6 +63,7 @@ func serve() error {
 	log.Printf("Transmissionist %s starting", version)
 	importSettings()
 	loadRuns()
+	writeCGIKey()
 	if inSetup() {
 		log.Printf("no sign-in yet: open http://<this NAS>:%d/transmissionist/ from your home network; setup code %s", currentConfig().Port, setupCode())
 	}

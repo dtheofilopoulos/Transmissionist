@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>Transmissionist</title>
-<link rel="icon" href="/transmissionist/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -86,9 +86,9 @@
 </head>
 <body>
 <header>
-  <img src="/transmissionist/icon.svg" alt="" width="30" height="30">
+  <img src="icon.svg" alt="" width="30" height="30">
   <h1>Transmissionist<span class="ver" id="ver"></span></h1>
-  <a href="/transmission/web/" id="open">Open Transmissionic</a>
+  <a href="/transmission/web/" id="open" target="_blank" rel="noopener">Open Transmissionic</a>
 </header>
 <main>
   <div class="note" id="imported" hidden>
@@ -201,14 +201,46 @@
 const $ = (s, el = document) => el.querySelector(s);
 let state = null;
 
+// In DSM's window the page comes from DSM itself, and its requests go to
+// Transmissionist through index.cgi, which checks the DSM sign-in.
+const inDSM = location.pathname.indexOf('/webman/3rdparty/') >= 0;
+const dsmToken = (location.hash.match(/t=([^&]*)/) || [])[1] || '';
+
 async function api(path, body) {
-  const r = await fetch('/transmissionist/api/' + path, body === undefined ? { cache: 'no-store' } : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-  });
-  if (r.status === 401) { location.href = '/login'; throw new Error('Signed out'); }
-  const j = await r.json().catch(() => ({}));
+  let r, j;
+  if (inDSM) {
+    const url = 'index.cgi?p=' + encodeURIComponent('transmissionist/api/' + path);
+    const res = await fetch(url, body === undefined
+      ? { cache: 'no-store', headers: { 'X-SYNO-TOKEN': decodeURIComponent(dsmToken) } }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SYNO-TOKEN': decodeURIComponent(dsmToken) }, body: JSON.stringify(body) });
+    const w = await res.json().catch(() => ({}));
+    r = { status: w.status || res.status, ok: (w.status || 0) >= 200 && (w.status || 0) < 300 };
+    j = w.body || {};
+    if (r.status === 503) throw new Error('Transmissionist isn\u2019t running. Start it in Package Center.');
+    if (r.status === 401 || r.status === 403 && j.error === 'dsm') throw new Error(j.why || 'DSM didn\u2019t confirm an administrator sign-in. Close this window and open it again.');
+  } else {
+    const res = await fetch('/transmissionist/api/' + path, body === undefined ? { cache: 'no-store' } : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (res.status === 401) { location.href = '/login?next=%2Ftransmissionist%2F'; throw new Error('Signed out'); }
+    j = await res.json().catch(() => ({}));
+    r = res;
+  }
   if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
   return j;
+}
+
+// Transmissionic's address: the same NAS, Transmissionist's port.
+function webuiURL(g) {
+  if (!inDSM) return '/transmission/web/';
+  let host = location.hostname;
+  // A QuickConnect relay address doesn't reach other ports; the direct one does.
+  const qc = host.match(/^([^.]+)\.(?:[^.]+\.)?quickconnect\.to$/i);
+  if (qc) host = qc[1] + '.direct.quickconnect.to';
+  const local = /^[0-9.]+$/.test(host) || host.indexOf(':') >= 0 || host.indexOf('.') < 0 || /\.(local|lan|home|home\.arpa|internal|localdomain)$/i.test(host);
+  if (host.indexOf(':') >= 0) host = '[' + host + ']';
+  const https = !local && location.protocol === 'https:' && g && g.httpsNow;
+  return (https ? 'https:' : 'http:') + '//' + host + ':' + (g ? g.port : 9092) + '/transmission/web/';
 }
 
 function say(form, text, ok) {
@@ -284,6 +316,8 @@ function savedField(input, saved, hint, label, empty) {
 
 function render(s) {
   state = s;
+  $('#open').href = webuiURL(s.gateway);
+  if (!inDSM) $('#open').removeAttribute('target');
   document.querySelectorAll('main > section').forEach(el => { el.hidden = false; });
   $('#open').hidden = false; $('#code-wrap').hidden = true; $('#signout-all').hidden = false; $('#f-home').hidden = false;
   $('#h-login').textContent = 'Sign-in';
@@ -439,12 +473,16 @@ $('#f-port').addEventListener('submit', async (e) => {
   const port = parseInt(f.port.value, 10);
   try {
     await api('port', { port, https: f.https.checked });
-    if (port !== state.gateway.port) {
-      say(f, 'Saved. Opening it on the new port… (the DSM main menu link keeps opening port 9092)', true);
+    if (port !== state.gateway.port && !inDSM) {
+      say(f, 'Saved. Opening it on the new port…', true);
       setTimeout(() => { const u = new URL(location.href); u.port = String(port); location.href = u.toString(); }, 1500);
       return;
     }
-    say(f, 'Saved.', true); setTimeout(load, 1200);
+    say(f, 'Saved.', true);
+    // The port moves a moment later; try a few times.
+    let tries = 0;
+    const again = () => load().catch(err => { if (++tries < 5) setTimeout(again, 1500); else say(f, err.message, false); });
+    setTimeout(again, 1200);
   } catch (err) { say(f, err.message, false); }
   busy(f, false);
 });
@@ -454,7 +492,11 @@ $('#imported-done').addEventListener('click', async () => { await api('imported-
 load().then(async () => {
   if (state.setup) return;
   try { const j = await api('test', {}); lastTest = j.test; renderStatus(state, lastTest); } catch (e) { /* shown on demand */ }
-}).catch(err => { $('#status').textContent = err.message; });
+}).catch(err => {
+  $('#status').textContent = err.message;
+  document.querySelectorAll('main > section, #imported').forEach(el => { el.hidden = !el.contains($('#status')); });
+  $('#open').hidden = !inDSM;
+});
 </script>
 </body>
 </html>

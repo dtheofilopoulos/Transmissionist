@@ -502,7 +502,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		// Before a sign-in exists, the settings page opens from the home
 		// network so one can be set; from the internet nothing does.
 		setup := inSetup() && fromLocalNetwork(r)
-		if !setup && !signedIn(r) {
+		if !setup && !signedIn(r) && !fromDSMWindow(r) {
 			if strings.HasPrefix(p, "/transmissionist/api/") {
 				writeJSON(w, 401, map[string]string{"error": "unauthenticated"})
 			} else {

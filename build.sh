@@ -23,6 +23,9 @@ else
     fi
 fi
 cp -r spk/ui stage/pkg/ui
+cp src/web/settings.html stage/pkg/ui/index.html
+cp src/web/icon.svg stage/pkg/ui/icon.svg
+chmod 755 stage/pkg/ui/index.cgi
 sed -i "s/@VERSION@/$VER-$BUILD/" stage/pkg/ui/config
 cp LICENSE stage/pkg/
 tar -C stage/pkg --owner=0 --group=0 -czf stage/spk/package.tgz .

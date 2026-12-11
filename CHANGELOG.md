@@ -2,7 +2,7 @@
 
 ## 1.0.1
 - Saved passwords and API keys show as dots, with the last four characters of a key, the way saved keys look in Transmissionic; typing replaces them
-- Transmissionist in the DSM main menu opens its settings in a new tab, at the address DSM was opened with (by http on the home network, where no sign-in is needed), and comes back to them after signing in; before, DSM could show Transmissionic instead
+- Transmissionist in the DSM main menu opens its settings in a DSM window, like other packages, for DSM administrators without another sign-in; before, it opened Transmissionic in a new tab. Choosing the first sign-in there needs no setup code
 - Radarr and Sonarr show in the settings only when they run on this NAS (as a package, in Docker or on their own) or are set up already, with the address they were found at filled in
 
 ## 1.0.0
