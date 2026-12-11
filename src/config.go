@@ -25,8 +25,8 @@ type Config struct {
 	SessionHours int    `json:"session_hours"`
 	// No sign-in from the home network: a browser on a private address,
 	// using the NAS by IP address or local name, goes straight in.
-	HomeNoLogin bool `json:"home_no_login"`
-	RememberDays int    `json:"remember_days"`
+	HomeNoLogin  bool `json:"home_no_login"`
+	RememberDays int  `json:"remember_days"`
 
 	TransmissionURL      string `json:"transmission_url"`
 	TransmissionUser     string `json:"transmission_user"`
@@ -78,8 +78,6 @@ func defaultConfig() Config {
 		WebUI:           true,
 		WebUIAuto:       true,
 		Subs:            SubsConfig{Enabled: true, Keep: []string{"el", "en"}, Others: "delete", UTF8: true},
-		Radarr:          ArrConn{URL: "http://127.0.0.1:7878"},
-		Sonarr:          ArrConn{URL: "http://127.0.0.1:8989"},
 	}
 }
 

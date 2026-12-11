@@ -419,6 +419,16 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 
 var errNewHost = errors.New("new host")
 
+// arrState: shown when it runs on this NAS or is set up already; the
+// address found is offered when none was set by hand.
+func arrState(conn ArrConn, f arrFound) map[string]any {
+	url := conn.URL
+	if f.URL != "" && (conn.Key == "" || url == "") {
+		url = f.URL
+	}
+	return map[string]any{"show": f.Running || conn.Key != "", "running": f.Running, "url": url, "hasKey": conn.Key != "", "keyHint": keyHint(conn.Key)}
+}
+
 // keyHint: the last four characters of a saved API key, so it can be
 // recognised without being shown.
 func keyHint(k string) string {
@@ -506,6 +516,7 @@ func stateJSON(r *http.Request) map[string]any {
 		cert = s
 	}
 	_, certErr := os.Stat(filepath.Join(rootDir, "certs"))
+	found := detectArr()
 	return map[string]any{
 		"version": version,
 		"login":   map[string]any{"user": c.LoginUser, "sessionHours": c.SessionHours, "rememberDays": c.RememberDays, "homeNoLogin": c.HomeNoLogin, "atHome": atHome(r)},
@@ -520,8 +531,8 @@ func stateJSON(r *http.Request) map[string]any {
 		"subs":         c.Subs,
 		"languages":    langs,
 		"script":       hookScriptPath(),
-		"radarr":       map[string]any{"url": c.Radarr.URL, "hasKey": c.Radarr.Key != "", "keyHint": keyHint(c.Radarr.Key)},
-		"sonarr":       map[string]any{"url": c.Sonarr.URL, "hasKey": c.Sonarr.Key != "", "keyHint": keyHint(c.Sonarr.Key)},
+		"radarr":       arrState(c.Radarr, found["radarr"]),
+		"sonarr":       arrState(c.Sonarr, found["sonarr"]),
 		"runs":         recentRuns(),
 		"importedFrom": c.ImportedFrom,
 	}

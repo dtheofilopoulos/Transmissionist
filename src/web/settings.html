@@ -151,7 +151,9 @@
       <div class="actions"><button class="primary" type="submit">Save</button><span class="msg" role="status"></span></div>
     </form>
 
-    <h2 style="margin-top:22px">Radarr and Sonarr</h2>
+    <p class="lead" id="arr-none" style="margin-top:18px" hidden>Radarr and Sonarr weren't found on this NAS. When one of them runs here, it shows up so the script can be added to it.</p>
+    <div id="arr-box">
+    <h2 style="margin-top:22px" id="arr-title">Radarr and Sonarr</h2>
     <p class="lead">Adds the script under Settings → Connect → Custom Script, run on import and upgrade. An entry that runs the old <code>tag_subs.py</code> is switched over. The script: <code id="script"></code></p>
     <form id="f-radarr" class="arr" data-kind="radarr" autocomplete="off">
       <div class="row">
@@ -168,6 +170,7 @@
       <div class="actions"><button type="submit">Add to Sonarr</button><span class="msg" role="status"></span></div>
     </form>
     <details id="runs-wrap"><summary>Recent subtitle runs</summary><div class="runs" id="runs"></div></details>
+    </div>
   </section>
 
   <section aria-labelledby="h-web">
@@ -307,8 +310,13 @@ function render(s) {
     box.append(lab);
   }
   $('#script').textContent = s.script;
+  const shown = ['radarr', 'sonarr'].filter(k => s[k].show);
+  $('#arr-box').hidden = !shown.length;
+  $('#arr-none').hidden = !!shown.length;
+  $('#arr-title').textContent = shown.length === 2 ? 'Radarr and Sonarr' : (shown[0] === 'sonarr' ? 'Sonarr' : 'Radarr');
   for (const k of ['radarr', 'sonarr']) {
     const f = $('#f-' + k);
+    f.hidden = !s[k].show;
     f.url.value = s[k].url || '';
     f.key.value = '';
     savedField(f.key, s[k].hasKey, s[k].keyHint, 'Saved key' + (s[k].keyHint ? ' ending in ' + s[k].keyHint : '') + ', type to replace', 'Settings → General → API Key');

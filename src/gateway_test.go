@@ -400,8 +400,8 @@ func TestNoSignInAtHome(t *testing.T) {
 		{"10.0.0.5:5000", "10.0.0.2:9092", "", true},
 		{"192.168.1.20:5000", "evil.example.com:9092", "", false}, // DNS rebinding
 		{"192.168.1.20:5000", "8.8.8.8:9092", "", false},
-		{"8.8.8.8:5000", "192.168.1.10:9092", "", false},      // from the internet
-		{"127.0.0.1:5000", "192.168.1.10:9092", "", false},    // a tunnel or proxy on the NAS
+		{"8.8.8.8:5000", "192.168.1.10:9092", "", false},       // from the internet
+		{"127.0.0.1:5000", "192.168.1.10:9092", "", false},     // a tunnel or proxy on the NAS
 		{"192.168.1.20:5000", "192.168.1.10:9092", "1", false}, // passed on by a proxy
 	}
 	for _, c := range cases {

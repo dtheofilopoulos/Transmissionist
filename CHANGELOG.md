@@ -3,6 +3,7 @@
 ## 1.0.1
 - Saved passwords and API keys show as dots, with the last four characters of a key, the way saved keys look in Transmissionic; typing replaces them
 - Transmissionist in the DSM main menu opens its settings after signing in, not Transmissionic
+- Radarr and Sonarr show in the settings only when they run on this NAS (as a package, in Docker or on their own) or are set up already, with the address they were found at filled in
 
 ## 1.0.0
 - A sign-in page for Transmission on one port (9092), for http:// and https:// alike, with HTTPS from your QuickConnect certificate (or another certificate DSM has, chosen by the address you use); sessions for 12 hours, or 30 days with "Keep me signed in"
