@@ -27,6 +27,11 @@ var loginPage []byte
 //go:embed web/icon.svg
 var iconSVG []byte
 
+// Transmissionic's logo, for the sign-in page in front of it.
+//
+//go:embed web/transmissionic.svg
+var transmissionicSVG []byte
+
 // Manrope, the typeface Transmissionic uses (SIL Open Font License).
 //
 //go:embed web/manrope.woff2
@@ -492,6 +497,11 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.Write(manropeGreekWOFF2)
 		}
+		return
+	case p == "/transmissionist/transmissionic.svg":
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(transmissionicSVG)
 		return
 	case p == "/transmissionist/icon.svg":
 		w.Header().Set("Content-Type", "image/svg+xml")
