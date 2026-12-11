@@ -244,7 +244,7 @@ function renderStatus(s, test) {
       g.httpsNow && g.cert ? `Certificate for ${g.cert.names.slice(0, 2).join(', ')}, valid until ${when(g.cert.expires)}` : ''));
   } else {
     box.append(stItem('bad', g.error || 'The sign-in page isn’t running',
-      'If the old run.sh is still started by Task Scheduler, stop it: the root task of this package does that for you.'));
+      'If the old proxy.py still runs, the root task stops it when it was started as root; otherwise stop it with: sudo pkill -f Transmissionic/proxy.py'));
   }
   if (g.https && !g.httpsNow) {
     box.append(stItem('warn', 'No certificate yet, so https:// doesn’t work',

@@ -23,8 +23,10 @@ A modern sign-in for [Transmission](https://transmissionbt.com/) on a Synology N
    /usr/local/libexec/transmissionist/root-helper.sh || sh /var/packages/Transmissionist/target/bin/root-helper.sh install
    ```
 
-   Select it and click **Run** once. The first run copies the script to `/usr/local/libexec/transmissionist`, where only root can change it, and from then on only that copy runs (at boot and every day, through a systemd timer). The package's own files can be changed by the package's user, so root never runs them again; to take a newer version of the script, read it and run the second half of the command yourself.
-3. Open **Transmissionist** from the DSM main menu (or `http://<nas>:9092/transmissionist/`). Without a sign-in yet, the settings page opens from your home network only, and setting the first sign-in asks for the setup code in Package Center → Transmissionist → View log.
+   Select it and click **Run** once. If the old proxy.py wasn't started as root, the task leaves it alone (a process any user could have started isn't trusted): stop it yourself with `sudo pkill -f Transmissionic/proxy.py`, and enter the sign-in (with the setup code from the log) and Transmission's login in the settings.
+
+   The first run copies the script to `/usr/local/libexec/transmissionist`, where only root can change it, and from then on only that copy runs (at boot and every day, through a systemd timer). The package's own files can be changed by the package's user, so root never runs them again; to take a newer version of the script, read it and run the second half of the command yourself.
+3. Open **Transmissionist** from the DSM main menu: its settings open in a new tab (or go to `http://<nas>:9092/transmissionist/`). Without a sign-in yet, the settings page opens from your home network only, and setting the first sign-in asks for the setup code in Package Center → Transmissionist → View log.
 4. Under Subtitles, choose the languages to keep, then **Add to Radarr** and **Add to Sonarr**.
 5. Delete the old `run.sh` (it holds passwords in plain text on a shared folder), change the sign-in password and Transmission's password, and click **Done, I've cleaned up** in the settings: that also signs out every other browser, since run.sh held the key to their sessions.
 
