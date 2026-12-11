@@ -1,19 +1,22 @@
+<img src="site/icon.svg" alt="" width="96">
+
 # Transmissionist
 
 A modern sign-in for [Transmission](https://transmissionbt.com/) on a Synology NAS (DSM 7), with the [Transmissionic](https://github.com/dtheofilopoulos/Transmissionic) web UI behind it, and subtitle sorting for Radarr and Sonarr.
 
-* **One sign-in page, one port.** `http://` and `https://` both work on port 9092; HTTPS uses your QuickConnect certificate (or any other certificate DSM has, chosen by the address you use). Sign in for 12 hours, or 30 days with "Keep me signed in". At most 5 wrong tries in 5 minutes per address.
-* **No sign-in at home.** On your home network, opening the NAS by its IP address or local name, Transmission opens straight away (a switch in the settings). From outside, the sign-in page is always there.
-* **Nothing else changes.** Other Transmission apps (phone apps, scripts) use Transmission's own login as before. Siri Shortcuts and widgets of [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) keep working.
+* **One sign-in page, one port.** `http://` and `https://` both work on port 9092; HTTPS uses your QuickConnect certificate (or any other certificate DSM has, chosen by the address you use). Sign in for 12 hours, or 30 days with "Keep me signed in".
+* **No sign-in at home.** On your home network, opening the NAS by its IP address, its name, a `.local` name or your QuickConnect address, Transmission and the settings open straight away (a switch in the settings). From outside, the sign-in page is always there. Requests passed on by a proxy or tunnel on the NAS, and web pages that point a name of their own at the NAS, still get the sign-in page.
+* **Other apps keep working.** Transmission apps on your phone or computer, and scripts, sign in with Transmission's own login, as before; Transmissionist checks it against the one saved in its settings. Siri Shortcuts and widgets of [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) keep working.
 * **The web UI survives Transmission updates.** A Transmission update puts back Transmission's plain web page in its own folder. Transmissionist serves Transmissionic from its own copy instead, so nothing changes for you; the copy is kept up to date from GitHub (and **Update now** on Transmissionic's About page updates it).
-* **Subtitles in the languages you keep.** After Radarr or Sonarr imports a movie or an episode, its subtitles (next to it, or in a `Subs` folder) are named so Jellyfin and Plex match them: `Movie.el.srt`, `Movie.en.forced.srt`. The language is read from the file name and checked against the text (35 languages). Subtitles in a language you don't keep are removed, or kept and named, as you choose. Greek, Cyrillic and other subtitles in old code pages are rewritten as UTF-8. One whose language can't be told is never removed: it's kept as `Movie.und.srt`.
+* **Subtitles in the languages you keep.** After Radarr or Sonarr imports a movie or an episode, its subtitles (next to it, or in a `Subs` folder) are named so Jellyfin and Plex match them: `Movie.el.srt`, `Movie.en.forced.srt`. The language is read from the file name and checked against the text (35 languages); words of the movie's own title don't count. Subtitles in a language you don't keep are removed, or kept and named, as you choose. Greek (Windows-1253 and ISO-8859-7), Cyrillic and other subtitles in old code pages are rewritten as UTF-8.
+* **Nothing lost by mistake.** A subtitle is removed only when its language is certain: the tag in its name, or its text read clearly. One whose language can't be told is kept as `Movie.und.srt`, and a file in an encoding it can't read is left exactly as it is. For an episode, only subtitles named after that episode are touched ("Show - 1", not "Show - 10").
 * **Set up by itself.** **Add to Radarr / Add to Sonarr** puts the script under Settings → Connect; an entry that ran the old `tag_subs.py` is switched over.
-* **Takes over the old run.sh.** Its sign-in, Transmission's login and the session secret (so you stay signed in) are taken over.
-* **Safe by default.** From outside your home network, `http://` moves to `https://` whenever the certificate covers the address you use, and the password is never accepted over plain http. Other apps are let through only with Transmission's own login, checked by Transmissionist and counted against the same limit as the sign-in page.
+* **Takes over the old run.sh.** Its sign-in, Transmission's login and the session secret (so you stay signed in) are read from the running proxy.py, which is then stopped.
+* **Safe from outside.** `http://` moves to `https://` whenever the certificate covers the address you use, and a password is never accepted over plain http. At most 5 wrong tries in 5 minutes per address, for the sign-in page and other apps alike, also when sent all at once. Before a sign-in exists, the first one can only be set from your home network, with the setup code from the package's log.
 
 # Install
 
-1. Add the package source in Package Center → Settings → Package Sources: `https://dtheofilopoulos.github.io/Transmissionist/index.json`, then install **Transmissionist**. The wizard asks for the sign-in and Transmission's login; leave them empty if you used run.sh.
+1. Add the package source in Package Center → Settings → Package Sources: `https://dtheofilopoulos.github.io/Transmissionist/index.json`, then install **Transmissionist**. The wizard asks for the sign-in and Transmission's login; leave them empty if run.sh is still running: step 2 takes them from it.
 2. **The root task.** DSM's certificates can only be read by root, and the old run.sh was started as root, so one Task Scheduler task does both: it copies the certificates for Transmissionist (again every day, so a renewed one is used), and stops the old proxy after handing its settings over (sign-in, Transmission's login, and the session secret so you stay signed in). Edit the boot-up task that ran run.sh (or create **Control Panel → Task Scheduler → Create → Triggered Task → User-defined script**, user **root**, event **Boot-up**) and set its command to:
 
    ```
@@ -22,7 +25,8 @@ A modern sign-in for [Transmission](https://transmissionbt.com/) on a Synology N
 
    Select it and click **Run** once. The first run copies the script to `/usr/local/libexec/transmissionist`, where only root can change it, and from then on only that copy runs (at boot and every day, through a systemd timer). The package's own files can be changed by the package's user, so root never runs them again; to take a newer version of the script, read it and run the second half of the command yourself.
 3. Open **Transmissionist** from the DSM main menu (or `http://<nas>:9092/transmissionist/`). Without a sign-in yet, the settings page opens from your home network only, and setting the first sign-in asks for the setup code in Package Center → Transmissionist → View log.
-4. Delete the old `run.sh` (it holds passwords in plain text on a shared folder), and change the sign-in password and Transmission's password.
+4. Under Subtitles, choose the languages to keep, then **Add to Radarr** and **Add to Sonarr**.
+5. Delete the old `run.sh` (it holds passwords in plain text on a shared folder), change the sign-in password and Transmission's password, and click **Done, I've cleaned up** in the settings: that also signs out every other browser, since run.sh held the key to their sessions.
 
 # Subtitles by hand
 
@@ -34,7 +38,11 @@ Add `--episode` for an episode in a season folder (then only the subtitles named
 
 # How it works
 
-One Go program, started by Package Center as the package's own user (no root). It answers on the port, passes signed-in requests on to Transmission with Transmission's login added, and serves Transmissionic from `var/webui`. Settings are in `var/config.json` (readable by the package only); the sign-in password is stored as a PBKDF2 hash. Log: `/var/packages/Transmissionist/var/transmissionist.log`.
+One Go program, started by Package Center as the package's own user (no root). It answers on the port, passes signed-in requests on to Transmission with Transmission's login added, and serves Transmissionic from `var/webui`. Settings are in `var/config.json` (readable by the package only); the sign-in password is stored as a PBKDF2 hash. Headers that other programs on the NAS trust from the NAS itself are never passed on.
+
+The root task copies DSM's certificates to `/usr/local/etc/transmissionist/certs`, owned by root and readable by the package's group, and leaves the old proxy's settings there for one hand-over (deleted a day after the proxy is gone). It writes nothing into the package's own folders.
+
+Log: Package Center → Transmissionist → View log, or `/var/packages/Transmissionist/var/transmissionist.log`.
 
 # Build
 
