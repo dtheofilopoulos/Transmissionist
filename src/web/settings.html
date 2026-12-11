@@ -116,7 +116,7 @@
         <label class="f" id="cur-wrap">Current password<input type="password" name="current" autocomplete="current-password"></label>
       </div>
       <div class="row">
-        <label class="f">New password<input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="Leave empty to keep it"></label>
+        <label class="f">New password<input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="Only to change it"></label>
         <label class="f">New password again<input type="password" name="password2" autocomplete="new-password"></label>
       </div>
       <div class="actions"><button class="primary" type="submit">Save</button><button type="button" id="signout-all">Sign out everywhere else</button><span class="msg" role="status"></span></div>
@@ -271,12 +271,20 @@ function setupMode(s) {
   f.password.required = true;
 }
 
+// A saved secret shows as dots (and the last four characters of a key), the
+// way saved keys look everywhere else; typing replaces it.
+function savedField(input, saved, hint, label, empty) {
+  input.placeholder = saved ? '••••••••••••' + (hint || '') : empty;
+  if (saved) { input.title = label; input.setAttribute('aria-label', label); }
+  else { input.removeAttribute('title'); input.removeAttribute('aria-label'); }
+}
+
 function render(s) {
   state = s;
   document.querySelectorAll('main > section').forEach(el => { el.hidden = false; });
   $('#open').hidden = false; $('#code-wrap').hidden = true; $('#signout-all').hidden = false; $('#f-home').hidden = false;
   $('#h-login').textContent = 'Sign-in';
-  const lf0 = $('#f-login'); lf0.password.placeholder = 'Leave empty to keep it'; lf0.password.required = false;
+  const lf0 = $('#f-login'); lf0.password.placeholder = 'Only to change it'; lf0.password.required = false;
   $('#ver').textContent = s.version;
   const lf = $('#f-login');
   lf.username.value = s.login.user || '';
@@ -284,7 +292,8 @@ function render(s) {
   $('#f-home').home.checked = s.login.homeNoLogin;
   const tf = $('#f-tr');
   tf.url.value = s.transmission.url; tf.user.value = s.transmission.user || '';
-  tf.password.value = ''; tf.password.placeholder = s.transmission.hasPassword ? 'Saved (leave empty to keep)' : '';
+  tf.password.value = '';
+  savedField(tf.password, s.transmission.hasPassword, '', 'Saved password, type to replace', '');
   const sf = $('#f-subs');
   sf.enabled.checked = s.subs.enabled; sf.utf8.checked = s.subs.utf8;
   sf.querySelector(`input[name=others][value=${s.subs.others}]`).checked = true;
@@ -301,7 +310,8 @@ function render(s) {
   for (const k of ['radarr', 'sonarr']) {
     const f = $('#f-' + k);
     f.url.value = s[k].url || '';
-    f.key.value = ''; f.key.placeholder = s[k].hasKey ? 'Saved (leave empty to keep)' : 'Settings → General → API Key';
+    f.key.value = '';
+    savedField(f.key, s[k].hasKey, s[k].keyHint, 'Saved key' + (s[k].keyHint ? ' ending in ' + s[k].keyHint : '') + ', type to replace', 'Settings → General → API Key');
   }
   const rb = $('#runs'); rb.replaceChildren();
   if (!s.runs.length) { const p = document.createElement('p'); p.className = 'msg'; p.textContent = 'None yet.'; rb.append(p); }

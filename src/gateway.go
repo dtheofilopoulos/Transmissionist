@@ -284,6 +284,16 @@ func setupCode() string {
 	return code
 }
 
+// loginURL: the sign-in page, which comes back here afterwards (the DSM
+// menu opens the settings; they shouldn't turn into Transmissionic).
+func loginURL(r *http.Request) string {
+	p := r.URL.Path
+	if p == "" || p == "/" || strings.HasPrefix(p, "/transmission/web") {
+		return "/login"
+	}
+	return "/login?next=" + url.QueryEscape(p)
+}
+
 func isHTTPS(r *http.Request) bool {
 	// X-Forwarded-Proto only from DSM's reverse proxy on this NAS.
 	return r.TLS != nil || isLoopback(r.RemoteAddr) && r.Header.Get("X-Forwarded-Proto") == "https"
@@ -496,7 +506,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 			if strings.HasPrefix(p, "/transmissionist/api/") {
 				writeJSON(w, 401, map[string]string{"error": "unauthenticated"})
 			} else {
-				http.Redirect(w, r, "/login", http.StatusFound)
+				http.Redirect(w, r, loginURL(r), http.StatusFound)
 			}
 			return
 		}
@@ -540,7 +550,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet && (p == "/" || p == "" || strings.HasPrefix(p, "/transmission")) {
-		http.Redirect(w, r, "/login", http.StatusFound)
+		http.Redirect(w, r, loginURL(r), http.StatusFound)
 		return
 	}
 	writeJSON(w, 401, map[string]string{"error": "unauthenticated"})

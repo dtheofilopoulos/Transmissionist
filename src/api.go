@@ -419,6 +419,15 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 
 var errNewHost = errors.New("new host")
 
+// keyHint: the last four characters of a saved API key, so it can be
+// recognised without being shown.
+func keyHint(k string) string {
+	if len(k) < 12 {
+		return ""
+	}
+	return k[len(k)-4:]
+}
+
 func hostOf(u string) string {
 	p, err := url.Parse(u)
 	if err != nil {
@@ -511,8 +520,8 @@ func stateJSON(r *http.Request) map[string]any {
 		"subs":         c.Subs,
 		"languages":    langs,
 		"script":       hookScriptPath(),
-		"radarr":       map[string]any{"url": c.Radarr.URL, "hasKey": c.Radarr.Key != ""},
-		"sonarr":       map[string]any{"url": c.Sonarr.URL, "hasKey": c.Sonarr.Key != ""},
+		"radarr":       map[string]any{"url": c.Radarr.URL, "hasKey": c.Radarr.Key != "", "keyHint": keyHint(c.Radarr.Key)},
+		"sonarr":       map[string]any{"url": c.Sonarr.URL, "hasKey": c.Sonarr.Key != "", "keyHint": keyHint(c.Sonarr.Key)},
 		"runs":         recentRuns(),
 		"importedFrom": c.ImportedFrom,
 	}

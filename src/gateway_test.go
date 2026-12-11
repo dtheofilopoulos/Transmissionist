@@ -120,6 +120,10 @@ func TestGateway(t *testing.T) {
 	if r, _ := get("/transmission/web/"); r.StatusCode != 302 || r.Header.Get("Location") != "/login" {
 		t.Fatalf("not signed in: %d %s", r.StatusCode, r.Header.Get("Location"))
 	}
+	// The settings come back to the settings after signing in.
+	if r, _ := get("/transmissionist/"); r.Header.Get("Location") != "/login?next=%2Ftransmissionist%2F" {
+		t.Fatalf("settings redirect: %s", r.Header.Get("Location"))
+	}
 	if r := post("/transmission/rpc", "{}"); r.StatusCode != 401 {
 		t.Fatalf("rpc without sign-in: %d", r.StatusCode)
 	}

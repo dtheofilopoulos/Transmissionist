@@ -415,7 +415,7 @@
 
       if (res.ok) {
         setState('done');
-        setTimeout(() => location.replace('/'), 450);
+        setTimeout(() => location.replace(nextPage()), 450);
         return;
       }
       if (res.status === 401) {
@@ -430,9 +430,15 @@
     }
   });
 
+  // Where to go after signing in: a page of this site only.
+  function nextPage() {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^\/[A-Za-z0-9._~\/-]*$/.test(n) && !n.startsWith('//') ? n : '/';
+  }
+
   // Already signed in? Skip the form.
   fetch('/auth/check', { credentials: 'same-origin' })
-    .then((res) => { if (res.ok) location.replace('/'); })
+    .then((res) => { if (res.ok) location.replace(nextPage()); })
     .catch(() => {});
 </script>
 </body>

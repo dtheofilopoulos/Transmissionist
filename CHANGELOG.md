@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+- Saved passwords and API keys show as dots, with the last four characters of a key, the way saved keys look in Transmissionic; typing replaces them
+- Transmissionist in the DSM main menu opens its settings after signing in, not Transmissionic
+
 ## 1.0.0
 - A sign-in page for Transmission on one port (9092), for http:// and https:// alike, with HTTPS from your QuickConnect certificate (or another certificate DSM has, chosen by the address you use); sessions for 12 hours, or 30 days with "Keep me signed in"
 - No sign-in at home: on your home network, opening the NAS by its IP address or local name, Transmission and the settings open straight away (a switch in the settings); from outside, the sign-in page is always there
