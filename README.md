@@ -13,7 +13,7 @@ A modern sign-in for [Transmission](https://transmissionbt.com/) on a Synology N
 
 # Install
 
-1. Add the package source in Package Center → Settings → Package Sources: `https://dtheofilopoulos.github.io/transmissionist`, then install **Transmissionist**. The wizard asks for the sign-in and Transmission's login; leave them empty if you used run.sh.
+1. Add the package source in Package Center → Settings → Package Sources: `https://dtheofilopoulos.github.io/Transmissionist`, then install **Transmissionist**. The wizard asks for the sign-in and Transmission's login; leave them empty if you used run.sh.
 2. **The root task.** DSM's certificates can only be read by root, and the old run.sh was started as root, so one Task Scheduler task does both: it copies the certificates for Transmissionist (again every day, so a renewed one is used), and stops the old proxy after handing its settings over (sign-in, Transmission's login, and the session secret so you stay signed in). Edit the boot-up task that ran run.sh (or create **Control Panel → Task Scheduler → Create → Triggered Task → User-defined script**, user **root**, event **Boot-up**) and set its command to:
 
    ```
