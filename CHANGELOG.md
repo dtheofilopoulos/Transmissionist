@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.1
+- Notifications on phones and computers come from Transmissionist: finished downloads, and NordVPN Transmission's messages handed over to it; devices that had them on there move over by themselves. A switch and a test in the settings
 - Saved passwords and API keys show as dots, with the last four characters of a key, the way saved keys look in Transmissionic; typing replaces them
 - Transmissionist in the DSM main menu opens its settings in a DSM window, like other packages, for DSM administrators without another sign-in; before, it opened Transmissionic in a new tab. Choosing the first sign-in there needs no setup code
 - Radarr and Sonarr show in the settings only when they run on this NAS (as a package, in Docker or on their own) or are set up already, with the address they were found at filled in

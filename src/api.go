@@ -91,6 +91,9 @@ func hookAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
+	case "/transmissionist/hook/notify", "/transmissionist/hook/push-import", "/transmissionist/hook/hello":
+		notifyHook(w, r)
+		return
 	case "/transmissionist/hook/config":
 		c := currentConfig()
 		writeJSON(w, 200, hookConfig{c.Subs, c.Port})
@@ -186,6 +189,10 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 256*1024))
 	if err != nil {
 		writeJSON(w, 400, map[string]string{"error": "bad_request"})
+		return
+	}
+	if p == "/transmissionist/api/push" || strings.HasPrefix(p, "/transmissionist/api/push/") {
+		pushAPI(w, r, p, body)
 		return
 	}
 	switch p {
@@ -538,6 +545,7 @@ func stateJSON(r *http.Request) map[string]any {
 		"radarr":       arrState(c.Radarr, found["radarr"]),
 		"sonarr":       arrState(c.Sonarr, found["sonarr"]),
 		"runs":         recentRuns(),
+		"push":         map[string]any{"devices": push.Count(), "downloads": c.PushDownloads, "nordvpn": nordvpnHandsOver()},
 		"importedFrom": c.ImportedFrom,
 	}
 }

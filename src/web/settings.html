@@ -197,6 +197,15 @@
     </form>
   </section>
 
+  <section aria-labelledby="h-push">
+    <h2 id="h-push">Notifications</h2>
+    <p class="lead" id="push-lead">On phones and computers that turned them on in Transmissionic → Settings → This device.</p>
+    <form id="f-push">
+      <div class="switch"><span>Finished downloads<small>A notification when a download is complete.</small></span><input type="checkbox" name="downloads" role="switch" aria-label="Finished downloads"></div>
+      <div class="actions"><button class="primary" type="submit">Save</button><button type="button" id="push-test">Send a test</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+
   <section aria-labelledby="h-port">
     <h2 id="h-port">Port and HTTPS</h2>
     <p class="lead">One port answers both http:// and https://. HTTPS uses your QuickConnect certificate, which the package's root task copies from DSM and keeps up to date.</p>
@@ -379,6 +388,12 @@ function render(s) {
     d.append(t, ul); rb.append(d);
   }
   const wf = $('#f-web'); wf.enabled.checked = s.webui.enabled; wf.auto.checked = s.webui.auto;
+  const pu = s.push || { devices: 0, downloads: true };
+  $('#f-push').downloads.checked = pu.downloads;
+  $('#push-lead').textContent = (pu.devices ? (pu.devices === 1 ? 'On for 1 device' : 'On for ' + pu.devices + ' devices') : 'No device has them on yet')
+    + '. Turn them on in Transmissionic → Settings → This device (on iPhone, from the Home Screen app).'
+    + (pu.nordvpn ? ' NordVPN Transmission’s messages (the VPN, RSS and cleanup) come through here too.' : '');
+  $('#push-test').disabled = !pu.devices;
   const pf = $('#f-port'); pf.port.value = s.gateway.port; pf.https.checked = s.gateway.https;
   const imp = $('#imported');
   imp.hidden = !s.importedFrom;
@@ -462,6 +477,21 @@ $('#f-web').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target; busy(f, true);
   try { await api('webui', { enabled: f.enabled.checked, auto: f.auto.checked }); say(f, 'Saved.', true); await load(); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#f-push').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; busy(f, true);
+  try { await api('push/settings', { downloads: f.downloads.checked }); say(f, 'Saved.', true); await load(); }
+  catch (err) { say(f, err.message, false); }
+  busy(f, false);
+});
+
+$('#push-test').addEventListener('click', async () => {
+  const f = $('#f-push'); busy(f, true); say(f, 'Sending…');
+  try { await api('push/test', {}); say(f, 'Sent.', true); }
   catch (err) { say(f, err.message, false); }
   busy(f, false);
 });

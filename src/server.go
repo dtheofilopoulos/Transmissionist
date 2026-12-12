@@ -64,6 +64,7 @@ func serve() error {
 	importSettings()
 	loadRuns()
 	writeCGIKey()
+	writeNotifyKey()
 	if inSetup() {
 		log.Printf("no sign-in yet: open http://<this NAS>:%d/transmissionist/ from your home network; setup code %s", currentConfig().Port, setupCode())
 	}
@@ -72,6 +73,7 @@ func serve() error {
 	stop := make(chan struct{})
 	go gw.run(stop)
 	go keepWebUI(stop)
+	go watchDownloads(stop)
 	go func() {
 		// Settings handed over by the root task while running.
 		for {

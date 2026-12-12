@@ -42,6 +42,9 @@ type Config struct {
 
 	Subs SubsConfig `json:"subs"`
 
+	// Notifications on phones and computers for downloads that finished.
+	PushDownloads bool `json:"push_downloads"`
+
 	Radarr ArrConn `json:"radarr"`
 	Sonarr ArrConn `json:"sonarr"`
 
@@ -79,6 +82,7 @@ func defaultConfig() Config {
 		WebUI:           true,
 		WebUIAuto:       true,
 		Subs:            SubsConfig{Enabled: true, Keep: []string{"el", "en"}, Others: "delete", UTF8: true},
+		PushDownloads:   true,
 	}
 }
 
