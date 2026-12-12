@@ -11,14 +11,20 @@ import (
 
 func TestDoneWatch(t *testing.T) {
 	d := &doneWatch{}
-	if f := d.check([]rpcTorrent{{Hash: "a", Name: "A", Left: 5, Size: 10}, {Hash: "b", Name: "B", Left: 0, Size: 10}}); len(f) != 0 {
+	old := rpcTorrent{Hash: "b", Name: "B", Left: 0, Size: 10, Done: 500}
+	if f := d.check([]rpcTorrent{{Hash: "a", Name: "A", Left: 5, Size: 10}, old}, 1000); len(f) != 0 {
 		t.Fatal("first look reported", f)
 	}
-	f := d.check([]rpcTorrent{{Hash: "a", Name: "A", Left: 0, Size: 10}, {Hash: "b", Name: "B", Left: 0, Size: 10}, {Hash: "c", Name: "C", Left: 0, Size: 10}})
-	if len(f) != 1 || f[0] != "A" {
-		t.Fatal("want only A, got", f)
+	f := d.check([]rpcTorrent{
+		{Hash: "a", Name: "A", Left: 0, Size: 10, Done: 1010}, // finished
+		old, // long done
+		{Hash: "c", Name: "C", Left: 0, Size: 10, Done: 1020}, // added and finished between looks
+		{Hash: "v", Name: "V", Left: 0, Size: 10, Done: 100},  // re-checked: old finish time
+	}, 1030)
+	if len(f) != 2 || f[0] != "A" || f[1] != "C" {
+		t.Fatal("want A and C, got", f)
 	}
-	if f := d.check([]rpcTorrent{{Hash: "a", Name: "A", Left: 0, Size: 10}}); len(f) != 0 {
+	if f := d.check([]rpcTorrent{{Hash: "a", Name: "A", Left: 0, Size: 10, Done: 1010}}, 1060); len(f) != 0 {
 		t.Fatal("reported twice", f)
 	}
 }
@@ -64,7 +70,15 @@ func TestNotifyHookAndAdopt(t *testing.T) {
 	if k, _ := push.PublicKey(); k != want {
 		t.Fatal("key not taken over")
 	}
-	// A second hand-over doesn't replace devices signed up here.
+	// The same hand-over again (its answer lost): taken, nothing doubled.
+	if took, _ := push.Adopt(d, nil); took {
+		t.Fatal("empty hand-over taken")
+	}
+	d7 := append([]byte(nil), d...)
+	if c := post("/transmissionist/hook/push-import", key, `{"d":"`+b64u.EncodeToString(d7)+`","subs":[`+sub+`]}`); c != 200 || push.Count() != 1 {
+		t.Fatal("repeat:", c, push.Count())
+	}
+	// A hand-over with another key doesn't replace devices signed up here.
 	d[31] = 9
 	post("/transmissionist/hook/push-import", key, `{"d":"`+b64u.EncodeToString(d)+`","subs":[`+sub+`]}`)
 	if k, _ := push.PublicKey(); k != want {

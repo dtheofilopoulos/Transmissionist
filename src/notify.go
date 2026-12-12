@@ -92,10 +92,12 @@ func notifyHook(w http.ResponseWriter, r *http.Request) {
 		}
 		in.Title, in.Body, in.Tag, in.URL = trimLine(in.Title, 120), trimLine(in.Body, 1000), trimLine(in.Tag, 64), ""
 		devices := push.Count()
-		if err := push.Send(in.PushMsg, in.Urgent); err != nil {
-			writeJSON(w, 502, map[string]any{"error": err.Error(), "devices": devices})
-			return
-		}
+		// Answered at once; sending to every device can take a while.
+		go func(m PushMsg, urgent bool) {
+			if err := push.Send(m, urgent); err != nil {
+				log.Printf("notification not sent: %v", err)
+			}
+		}(in.PushMsg, in.Urgent)
 		writeJSON(w, 200, map[string]any{"ok": true, "devices": devices})
 	case "/transmissionist/hook/push-import":
 		var in struct {
@@ -200,10 +202,10 @@ func pushAPI(w http.ResponseWriter, r *http.Request, p string, body []byte) {
 // --- finished downloads ----------------------------------------------------------
 
 type doneWatch struct {
-	mu      sync.Mutex
-	state   map[string]bool // hash -> complete when last seen
-	ready   bool
-	lastErr string
+	mu       sync.Mutex
+	since    int64            // the last look (Unix seconds); 0 before the first
+	reported map[string]int64 // hash -> the finish time already reported
+	lastErr  string
 }
 
 var done = &doneWatch{}
@@ -214,12 +216,13 @@ type rpcTorrent struct {
 	Left  int64  `json:"leftUntilDone"`
 	Size  int64  `json:"sizeWhenDone"`
 	Error int    `json:"error"`
+	Done  int64  `json:"doneDate"` // when it finished (Unix seconds), 0 if not
 }
 
 // torrents asks Transmission for every torrent (only the few fields needed).
 func transmissionTorrents() ([]rpcTorrent, error) {
 	c := currentConfig()
-	q := []byte(`{"method":"torrent-get","arguments":{"fields":["hashString","name","leftUntilDone","sizeWhenDone","error"]}}`)
+	q := []byte(`{"method":"torrent-get","arguments":{"fields":["hashString","name","leftUntilDone","sizeWhenDone","error","doneDate"]}}`)
 	cl := &http.Client{Transport: backendTransport, Timeout: 30 * time.Second}
 	call := func(sid string) (*http.Response, []byte, error) {
 		req, err := http.NewRequest("POST", strings.TrimRight(c.TransmissionURL, "/")+"/transmission/rpc", bytes.NewReader(q))
@@ -279,24 +282,26 @@ func (s *sessionID) set(v string) { s.Lock(); s.v = v; s.Unlock() }
 
 var rpcSession = &sessionID{}
 
-// check compares with the last look: a torrent seen unfinished that is now
-// complete has finished. The first look only learns what's there.
-func (d *doneWatch) check(ts []rpcTorrent) []string {
+// check reports torrents that finished since the last look, by the time
+// Transmission says they finished: a check of files already there doesn't
+// count, and one added and finished between two looks does. The first look
+// only learns what's there.
+func (d *doneWatch) check(ts []rpcTorrent, now int64) []string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	now := make(map[string]bool, len(ts))
+	first := d.since == 0
+	seen := make(map[string]int64, len(ts))
 	var finished []string
 	for _, t := range ts {
-		if t.Hash == "" {
+		if t.Hash == "" || t.Done <= 0 || t.Left != 0 || t.Size <= 0 {
 			continue
 		}
-		complete := t.Left == 0 && t.Size > 0
-		now[t.Hash] = complete
-		if was, seen := d.state[t.Hash]; d.ready && seen && !was && complete {
+		seen[t.Hash] = t.Done
+		if !first && t.Done >= d.since-60 && d.reported[t.Hash] != t.Done {
 			finished = append(finished, t.Name)
 		}
 	}
-	d.state, d.ready = now, true
+	d.reported, d.since = seen, now
 	return finished
 }
 
@@ -310,7 +315,7 @@ func watchDownloads(stop <-chan struct{}) {
 		}
 		if push.Count() == 0 || !currentConfig().PushDownloads {
 			done.mu.Lock()
-			done.ready = false // start afresh when turned on again
+			done.since = 0 // start afresh when turned on again
 			done.mu.Unlock()
 			continue
 		}
@@ -327,7 +332,7 @@ func watchDownloads(stop <-chan struct{}) {
 		done.mu.Lock()
 		done.lastErr = ""
 		done.mu.Unlock()
-		names := done.check(ts)
+		names := done.check(ts, time.Now().Unix())
 		if len(names) > 3 {
 			names = []string{fmt.Sprintf("%d downloads finished", len(names))}
 		}

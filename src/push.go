@@ -155,7 +155,8 @@ func validSub(s *PushSub) error {
 
 // Adopt takes over the devices signed up with NordVPN Transmission's helper,
 // with its key (their sign-ups are tied to it), so they keep working without
-// turning notifications on again. Only while no device is signed up here.
+// turning notifications on again. Only while no device is signed up here
+// with another key.
 func (p *pushStore) Adopt(d []byte, subs []PushSub) (bool, error) {
 	if len(d) != 32 {
 		return false, errors.New("bad key")
@@ -179,7 +180,24 @@ func (p *pushStore) Adopt(d []byte, subs []PushSub) (bool, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.load()
-	if len(p.subs) > 0 || len(ok) == 0 {
+	if len(ok) == 0 {
+		return false, nil
+	}
+	if p.key != nil && p.key.D.Cmp(k.D) == 0 {
+		// Handed over before (the answer got lost): add any not here yet.
+		have := map[string]bool{}
+		for _, x := range p.subs {
+			have[x.Endpoint] = true
+		}
+		for _, x := range ok {
+			if !have[x.Endpoint] && len(p.subs) < 20 {
+				p.subs = append(p.subs, x)
+			}
+		}
+		p.save()
+		return true, nil
+	}
+	if len(p.subs) > 0 {
 		return false, nil
 	}
 	b, _ := json.Marshal(map[string]string{"d": b64u.EncodeToString(d)})
