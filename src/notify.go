@@ -92,12 +92,14 @@ func notifyHook(w http.ResponseWriter, r *http.Request) {
 		}
 		in.Title, in.Body, in.Tag, in.URL = trimLine(in.Title, 120), trimLine(in.Body, 1000), trimLine(in.Tag, 64), ""
 		devices := push.Count()
-		// Answered at once; sending to every device can take a while.
-		go func(m PushMsg, urgent bool) {
-			if err := push.Send(m, urgent); err != nil {
-				log.Printf("notification not sent: %v", err)
-			}
-		}(in.PushMsg, in.Urgent)
+		// Answered at once; sending to every device can take a while. One
+		// queue, so "VPN back on" never overtakes "VPN connection lost".
+		select {
+		case handedOver <- queued{in.PushMsg, in.Urgent}:
+		default:
+			writeJSON(w, 503, map[string]string{"error": "too many notifications waiting"})
+			return
+		}
 		writeJSON(w, 200, map[string]any{"ok": true, "devices": devices})
 	case "/transmissionist/hook/push-import":
 		var in struct {
@@ -124,6 +126,27 @@ func notifyHook(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "took": took, "devices": push.Count()})
 	default:
 		writeJSON(w, 404, nil)
+	}
+}
+
+type queued struct {
+	m      PushMsg
+	urgent bool
+}
+
+var handedOver = make(chan queued, 64)
+
+// sendHandedOver sends NordVPN Transmission's messages, in order.
+func sendHandedOver(stop <-chan struct{}) {
+	for {
+		select {
+		case <-stop:
+			return
+		case q := <-handedOver:
+			if err := push.Send(q.m, q.urgent); err != nil {
+				log.Printf("notification not sent: %v", err)
+			}
+		}
 	}
 }
 
@@ -202,10 +225,11 @@ func pushAPI(w http.ResponseWriter, r *http.Request, p string, body []byte) {
 // --- finished downloads ----------------------------------------------------------
 
 type doneWatch struct {
-	mu       sync.Mutex
-	since    int64            // the last look (Unix seconds); 0 before the first
-	reported map[string]int64 // hash -> the finish time already reported
-	lastErr  string
+	mu         sync.Mutex
+	since      int64            // the last look (Unix seconds); 0 before the first
+	reported   map[string]int64 // hash -> the finish time already reported
+	incomplete map[string]bool  // unfinished at the last look
+	lastErr    string
 }
 
 var done = &doneWatch{}
@@ -291,17 +315,27 @@ func (d *doneWatch) check(ts []rpcTorrent, now int64) []string {
 	defer d.mu.Unlock()
 	first := d.since == 0
 	seen := make(map[string]int64, len(ts))
+	open := map[string]bool{}
 	var finished []string
 	for _, t := range ts {
-		if t.Hash == "" || t.Done <= 0 || t.Left != 0 || t.Size <= 0 {
+		if t.Hash == "" {
 			continue
 		}
+		if t.Left != 0 || t.Size <= 0 {
+			open[t.Hash] = true
+			continue
+		}
+		if t.Done <= 0 {
+			continue // complete without downloading here (files already there)
+		}
 		seen[t.Hash] = t.Done
-		if !first && t.Done >= d.since-60 && d.reported[t.Hash] != t.Done {
+		// By its finish time, or (should Transmission's clock differ) because
+		// it was still downloading at the last look.
+		if !first && (t.Done >= d.since-60 || d.incomplete[t.Hash]) && d.reported[t.Hash] != t.Done {
 			finished = append(finished, t.Name)
 		}
 	}
-	d.reported, d.since = seen, now
+	d.reported, d.incomplete, d.since = seen, open, now
 	return finished
 }
 

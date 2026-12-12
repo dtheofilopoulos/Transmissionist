@@ -74,6 +74,7 @@ func serve() error {
 	go gw.run(stop)
 	go keepWebUI(stop)
 	go watchDownloads(stop)
+	go sendHandedOver(stop)
 	go func() {
 		// Settings handed over by the root task while running.
 		for {
