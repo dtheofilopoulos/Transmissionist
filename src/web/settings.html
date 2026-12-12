@@ -305,7 +305,7 @@ function renderStatus(s, test) {
     box.append(stItem('warn', 'No certificate yet, so https:// doesn’t work',
       'Add the root task (see the package’s description), or run it once now: Control Panel → Task Scheduler → select it → Run.'));
   }
-  if (test) box.append(stItem(test.ok ? 'ok' : 'bad', test.text));
+  if (test) box.append(stItem(test.ok ? 'ok' : 'bad', test.text, test.hint || ''));
   const w = s.webui;
   if (w.enabled) {
     box.append(w.served ? stItem('ok', 'Transmissionic ' + (w.state.installed || ''), 'Served from this package, so Transmission updates don’t replace it.')

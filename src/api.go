@@ -503,6 +503,22 @@ func testTransmission() map[string]any {
 		return map[string]any{"ok": false, "text": "Transmission doesn't answer at " + c.TransmissionURL + "."}
 	case resp.StatusCode == 401:
 		return map[string]any{"ok": false, "text": "Transmission refused the user name or password."}
+	case resp.StatusCode == 403 || resp.StatusCode == 421:
+		why := strings.ToLower(string(b))
+		text := fmt.Sprintf("Transmission answered HTTP %d.", resp.StatusCode)
+		switch {
+		case strings.Contains(why, "unauthorized ip") || strings.Contains(why, "whitelist"):
+			text = "Transmission refuses requests from this address: its rpc-whitelist doesn't include it."
+		case strings.Contains(why, "unauthorized user"):
+			text = "Transmission refused the user name or password."
+		case resp.StatusCode == 421:
+			text = "Transmission refuses this address name: its rpc-host-whitelist doesn't include it."
+		}
+		hint := "Add 127.0.0.1 to Transmission's rpc-whitelist, or use the address it accepts below."
+		if u, err := url.Parse(c.TransmissionURL); err == nil && u.Hostname() != "127.0.0.1" {
+			hint = "Saved address: " + c.TransmissionURL + ". On this NAS, http://127.0.0.1:" + firstOf(u.Port(), "9091") + " usually works: enter it below."
+		}
+		return map[string]any{"ok": false, "text": text, "hint": hint}
 	case resp.StatusCode != 200:
 		return map[string]any{"ok": false, "text": fmt.Sprintf("Transmission answered HTTP %d.", resp.StatusCode)}
 	}
