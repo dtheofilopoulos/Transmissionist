@@ -61,9 +61,48 @@ type sniffListener struct {
 	closed  chan struct{}
 	cOnce   sync.Once
 	slots   chan struct{}
+	perIP   ipCount
 }
 
-const maxConns = 256
+const (
+	maxConns      = 256
+	maxConnsPerIP = 48
+)
+
+// ipCount: open connections per address.
+type ipCount struct {
+	mu sync.Mutex
+	m  map[string]int
+}
+
+func (c *ipCount) take(ip string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.m == nil {
+		c.m = map[string]int{}
+	}
+	if c.m[ip] >= maxConnsPerIP && !net.ParseIP(ip).IsLoopback() {
+		return false
+	}
+	c.m[ip]++
+	return true
+}
+
+func (c *ipCount) give(ip string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.m[ip]--; c.m[ip] <= 0 {
+		delete(c.m, ip)
+	}
+}
+
+func remoteIP(c net.Conn) string {
+	host, _, err := net.SplitHostPort(c.RemoteAddr().String())
+	if err != nil {
+		return c.RemoteAddr().String()
+	}
+	return host
+}
 
 // slotConn gives its place back when closed.
 type slotConn struct {
@@ -116,15 +155,23 @@ func (l *sniffListener) start() {
 				time.Sleep(200 * time.Millisecond)
 				continue
 			}
+			// One address may hold only so many: one client can't take
+			// every place.
+			ip := remoteIP(c)
+			if !l.perIP.take(ip) {
+				c.Close()
+				continue
+			}
 			// At most this many connections at once; more wait their turn.
 			select {
 			case l.slots <- struct{}{}:
 			case <-l.closed:
+				l.perIP.give(ip)
 				c.Close()
 				l.errc <- net.ErrClosed
 				return
 			}
-			c = &slotConn{Conn: c, release: func() { <-l.slots }}
+			c = &slotConn{Conn: c, release: func() { <-l.slots; l.perIP.give(ip) }}
 			go func(c net.Conn) {
 				conf := l.tlsConf()
 				if conf == nil {
@@ -228,6 +275,7 @@ func (g *gateway) run(stop <-chan struct{}) {
 			Handler:           http.HandlerFunc(handle),
 			ReadHeaderTimeout: 30 * time.Second,
 			ReadTimeout:       10 * time.Minute, // a large .torrent upload fits easily
+			WriteTimeout:      10 * time.Minute, // a client that stops reading lets go of its place
 			IdleTimeout:       120 * time.Second,
 			ErrorLog:          log.New(io.Discard, "", 0), // scanners' broken requests are normal
 		}
@@ -398,7 +446,31 @@ func sessionCookie(r *http.Request) string {
 }
 
 func signedIn(r *http.Request) bool {
-	return atHome(r) || validToken(currentConfig(), sessionCookie(r))
+	return atHome(r) && !fromOtherSite(r) || validToken(currentConfig(), sessionCookie(r))
+}
+
+// fromOtherSite: a browser request made by a page of another website. At
+// home no sign-in is asked, so without this any website opened on the home
+// network could use Transmission and NordVPN Transmission through here.
+// (A signed-in browser's cookie is SameSite=Lax: other sites' requests don't
+// carry it.)
+func fromOtherSite(r *http.Request) bool {
+	// Opening a page (a link from DSM, a bookmark) is fine: only what a page
+	// of another site does in the background, or in a frame, isn't.
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document" {
+		return false
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return true
+	}
+	o := r.Header.Get("Origin")
+	if o == "" {
+		return false
+	}
+	u, err := url.Parse(o)
+	return err != nil || !strings.EqualFold(u.Host, r.Host)
 }
 
 // atHome: no sign-in asked (when that's on) for a browser in the home

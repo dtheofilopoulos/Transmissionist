@@ -32,9 +32,10 @@ func webuiDir() string { return filepath.Join(varDir, "webui", "current") }
 var tagRe = regexp.MustCompile(`^v?\d+(\.\d+){1,3}([-.][0-9A-Za-z.]+)?$`)
 
 // Files that belong to the NAS rather than to a release: the NAS helper
-// writes vpn.json into Transmission's web folder, and default.json and
-// updater.json are kept there across updates. Asked from Transmission first.
-var nasFiles = map[string]bool{"vpn.json": true, "default.json": true, "updater.json": true}
+// writes vpn.json into Transmission's web folder, and default.json is kept
+// there across updates. Asked from Transmission first. (updater.json there
+// describes that folder's copy, not this one: not passed on.)
+var nasFiles = map[string]bool{"vpn.json": true, "default.json": true}
 
 func webuiServed() bool {
 	if !currentConfig().WebUI {

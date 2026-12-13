@@ -421,3 +421,34 @@ func TestNoSignInAtHome(t *testing.T) {
 		t.Error("switched off, still let in")
 	}
 }
+
+// At home no sign-in is asked; a page of another website still can't use
+// Transmission or the VPN through here.
+func TestHomeRefusesOtherSites(t *testing.T) {
+	r := httptest.NewRequest("POST", "http://192.168.1.10:9092/vpn/state", nil)
+	r.RemoteAddr = "192.168.1.20:5000"
+	r.Header.Set("Origin", "http://evil.example")
+	if !fromOtherSite(r) {
+		t.Fatal("foreign Origin let in")
+	}
+	r.Header.Set("Origin", "http://192.168.1.10:9092")
+	if fromOtherSite(r) {
+		t.Fatal("own page refused")
+	}
+	r.Header.Del("Origin")
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	if !fromOtherSite(r) {
+		t.Fatal("cross-site let in")
+	}
+	g := httptest.NewRequest("GET", "http://192.168.1.10:9092/transmission/web/", nil)
+	g.Header.Set("Sec-Fetch-Site", "same-site")
+	g.Header.Set("Sec-Fetch-Mode", "navigate")
+	g.Header.Set("Sec-Fetch-Dest", "document")
+	if fromOtherSite(g) {
+		t.Fatal("a link from DSM refused")
+	}
+	g.Header.Set("Sec-Fetch-Dest", "iframe")
+	if !fromOtherSite(g) {
+		t.Fatal("framed by another site let in")
+	}
+}
