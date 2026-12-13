@@ -89,7 +89,7 @@ func serveWebUI(w http.ResponseWriter, r *http.Request) bool {
 	full := filepath.Join(webuiDir(), filepath.FromSlash(rel))
 	f, err := os.Open(full)
 	if err != nil {
-		if nasFiles[rel] {
+		if nasFiles[rel] || rel == "updater.json" {
 			writeJSON(w, 404, map[string]string{"error": "not_found"})
 			return true
 		}

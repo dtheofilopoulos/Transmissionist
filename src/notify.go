@@ -177,7 +177,7 @@ func pushAPI(w http.ResponseWriter, r *http.Request, p string, body []byte) {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, 200, map[string]any{"key": k, "subscribed": in.Endpoint != "" && push.Has(in.Endpoint), "devices": push.Count(), "from": "Transmissionist"})
+		writeJSON(w, 200, map[string]any{"key": k, "subscribed": in.Endpoint != "" && push.Has(in.Endpoint), "devices": push.Count(), "from": "Transmissionist", "webui": webuiServed()})
 	case "/transmissionist/api/push/subscribe":
 		if err := push.Add(in); err != nil {
 			writeJSON(w, 400, map[string]string{"error": err.Error()})
