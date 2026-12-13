@@ -82,8 +82,8 @@ func serveWebUI(w http.ResponseWriter, r *http.Request) bool {
 	if rel == "" {
 		rel = "index.html"
 	}
-	if nasFiles[rel] && transmissionHas(r, "/transmission/web/"+rel) {
-		return false
+	if nasFiles[rel] && serveFromTransmission(w, r, "/transmission/web/"+rel) {
+		return true
 	}
 	full := filepath.Join(webuiDir(), filepath.FromSlash(rel))
 	f, err := os.Open(full)
@@ -112,10 +112,12 @@ func serveWebUI(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// transmissionHas: whether Transmission's own web folder has this file.
-func transmissionHas(r *http.Request, p string) bool {
+// serveFromTransmission answers with Transmission's own copy of a NAS file
+// when it has one. (Transmission's web server answers only GET: a HEAD gets
+// "501 Not Implemented", so asking first with HEAD always missed them.)
+func serveFromTransmission(w http.ResponseWriter, r *http.Request, p string) bool {
 	c := currentConfig()
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodHead, c.TransmissionURL+p, nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, c.TransmissionURL+p, nil)
 	if err != nil {
 		return false
 	}
@@ -127,8 +129,24 @@ func transmissionHas(r *http.Request, p string) bool {
 	if err != nil {
 		return false
 	}
-	resp.Body.Close()
-	return resp.StatusCode == 200
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return false
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return false
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "" {
+		w.Header().Set("Content-Type", ct)
+	} else {
+		w.Header().Set("Content-Type", "application/json")
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	if r.Method != http.MethodHead {
+		w.Write(b)
+	}
+	return true
 }
 
 // ---- Updates ------------------------------------------------------------------

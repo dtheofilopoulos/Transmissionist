@@ -34,14 +34,14 @@ func setupDirs(t *testing.T) {
 // A Transmission stand-in: echoes what it was sent.
 func fakeTransmission(t *testing.T) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead { // as Transmission 4 does
+			w.WriteHeader(http.StatusNotImplemented)
+			return
+		}
 		switch {
 		case r.URL.Path == "/":
 			http.Redirect(w, r, "http://"+r.Host+"/transmission/web/", http.StatusMovedPermanently)
 		case r.URL.Path == "/transmission/web/vpn.json":
-			if r.Method == http.MethodHead {
-				w.WriteHeader(200)
-				return
-			}
 			w.Write([]byte(`{"from":"transmission"}`))
 		case strings.HasPrefix(r.URL.Path, "/transmission/web/"):
 			w.Write([]byte("stock web ui"))
