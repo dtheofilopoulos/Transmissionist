@@ -189,6 +189,10 @@ func webuiAPI(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 405, map[string]string{"error": "method"})
 			return
 		}
+		if !sameOrigin(r) { // a JSON body: another website can't send it
+			writeJSON(w, 400, map[string]string{"error": "bad_request"})
+			return
+		}
 		if err := webui.start(true); err != nil {
 			writeJSON(w, 409, map[string]string{"error": err.Error()})
 			return
