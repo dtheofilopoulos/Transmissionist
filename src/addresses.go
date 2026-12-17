@@ -31,6 +31,15 @@ func quickConnectID() string {
 	certs.refresh(false)
 	certs.mu.Lock()
 	defer certs.mu.Unlock()
+	// The certificate DSM uses by default first: an old one could still
+	// carry a former ID.
+	if certs.def != nil {
+		for _, n := range certs.def.names {
+			if id := qcIDFromName(n); id != "" {
+				return id
+			}
+		}
+	}
 	best := ""
 	for n := range certs.byName {
 		if id := qcIDFromName(n); id != "" && (best == "" || id < best) {
