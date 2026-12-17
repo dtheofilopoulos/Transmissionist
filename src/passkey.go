@@ -106,10 +106,24 @@ func newChallenge(rpID string, create bool) string {
 			delete(pk.challenges, k)
 		}
 	}
-	if len(pk.challenges) > 1000 {
-		return "" // flooded: none until the old ones expire
+	// Flooded: the oldest goes (so sign-in can't be blocked for everyone).
+	for len(pk.challenges) >= 1000 {
+		var oldK string
+		var oldT time.Time
+		for k, v := range pk.challenges {
+			if oldK == "" || v.expires.Before(oldT) {
+				oldK, oldT = k, v.expires
+			}
+		}
+		delete(pk.challenges, oldK)
 	}
-	pk.challenges[c] = pkChallenge{now.Add(3 * time.Minute), rpID, create}
+	// Sign-in: the page asks once when it opens (for the suggestions in the
+	// name field), so its challenge lasts longer than adding one's.
+	ttl := 15 * time.Minute
+	if create {
+		ttl = 3 * time.Minute
+	}
+	pk.challenges[c] = pkChallenge{now.Add(ttl), rpID, create}
 	return c
 }
 
@@ -140,11 +154,11 @@ func checkClientData(raw []byte, typ, rpID string, r *http.Request, create bool)
 	if cd.CrossOrigin {
 		return errors.New("asked from another site")
 	}
-	if cd.Origin != "https://"+r.Host && cd.Origin != "https://"+rpID {
+	if cd.Origin != "https://"+r.Host {
 		return errors.New("asked from another address")
 	}
 	if !takeChallenge(cd.Challenge, rpID, create) {
-		return errors.New("expired or unknown challenge")
+		return errExpired
 	}
 	return nil
 }
@@ -268,6 +282,13 @@ func passkeyFinish(w http.ResponseWriter, r *http.Request, rpID string, c Config
 		return
 	}
 	if err := checkClientData(cd, "webauthn.get", rpID, r, false); err != nil {
+		if err == errExpired {
+			// The page sat open too long (or the NAS restarted): not a
+			// wrong try; the page asks again.
+			fails.release(ip)
+			writeJSON(w, 401, map[string]string{"error": "expired"})
+			return
+		}
 		refuse(err.Error())
 		return
 	}
@@ -325,6 +346,8 @@ func passkeyFinish(w http.ResponseWriter, r *http.Request, rpID string, c Config
 
 var pkFile sync.Mutex
 
+var errExpired = errors.New("expired or unknown challenge")
+
 // passkeySettingsAPI: listing, adding and removing passkeys (signed in).
 func passkeySettingsAPI(w http.ResponseWriter, r *http.Request, p string) {
 	rpID := rpIDFor(r)
@@ -352,6 +375,24 @@ func passkeySettingsAPI(w http.ResponseWriter, r *http.Request, p string) {
 			writeJSON(w, 400, map[string]string{"error": "Passkeys work over https on a name (like your DDNS name), with a sign-in set."})
 			return
 		}
+		// The password first: with no sign-in at home, anyone on the home
+		// network could otherwise add a passkey of theirs.
+		var in struct {
+			Password string `json:"password"`
+		}
+		_ = readJSON(r, &in)
+		ip := clientIP(r)
+		if !fails.reserve(ip) {
+			writeJSON(w, 429, map[string]string{"error": "Too many tries: wait a few minutes."})
+			return
+		}
+		if c.LoginHash == "" || !checkPasswordLimited(c.LoginHash, in.Password) {
+			time.Sleep(400 * time.Millisecond)
+			log.Printf("passkey not added from %s: wrong password", ip)
+			writeJSON(w, 403, map[string]string{"error": "The password isn't right."})
+			return
+		}
+		fails.release(ip)
 		ch := newChallenge(rpID, true)
 		if ch == "" {
 			writeJSON(w, 503, map[string]string{"error": "busy"})

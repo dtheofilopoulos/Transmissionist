@@ -50,7 +50,8 @@ func clientData(typ, challenge string) []byte {
 
 func TestPasskeyAddAndSignIn(t *testing.T) {
 	setupDirs(t)
-	updateConfig(func(c *Config) error { c.LoginUser = "dio"; return nil })
+	h, _ := hashPassword("longenough1")
+	updateConfig(func(c *Config) error { c.LoginUser, c.LoginHash = "dio", h; return nil })
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	credID := []byte("credential-one")
@@ -58,7 +59,12 @@ func TestPasskeyAddAndSignIn(t *testing.T) {
 
 	// Add (as the signed-in settings page does).
 	w := httptest.NewRecorder()
-	passkeySettingsAPI(w, pkReq(t, "/transmissionist/api/passkeys/begin", map[string]any{}), "/transmissionist/api/passkeys/begin")
+	passkeySettingsAPI(w, pkReq(t, "/transmissionist/api/passkeys/begin", map[string]any{"password": "wrong"}), "/transmissionist/api/passkeys/begin")
+	if w.Code != 403 {
+		t.Fatalf("added without the password: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	passkeySettingsAPI(w, pkReq(t, "/transmissionist/api/passkeys/begin", map[string]any{"password": "longenough1"}), "/transmissionist/api/passkeys/begin")
 	var begin struct{ Challenge, RpID string }
 	json.Unmarshal(w.Body.Bytes(), &begin)
 	if w.Code != 200 || begin.RpID != rp {

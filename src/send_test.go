@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +12,8 @@ import (
 
 func TestSendToNAS(t *testing.T) {
 	setupDirs(t)
+	linkAllowed = func(net.IP) bool { return true }
+	defer func() { linkAllowed = publicAddr }()
 	var got map[string]any
 	tr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Transmission-Session-Id") != "s" {
@@ -70,5 +73,19 @@ func TestSendToNAS(t *testing.T) {
 	updateConfig(func(c *Config) error { c.SendKey = ""; return nil })
 	if c, _ := send("secret-key", `{"link":"magnet:?xt=urn:btih:abc"}`, "192.168.1.5:1"); c != 404 {
 		t.Fatalf("turned off: %d", c)
+	}
+}
+
+func TestSharedLinksStayOnTheInternet(t *testing.T) {
+	for _, a := range []string{"127.0.0.1", "192.168.1.1", "10.0.0.5", "169.254.1.1", "100.64.0.1", "::1", "0.0.0.0"} {
+		if publicAddr(net.ParseIP(a)) {
+			t.Errorf("%s allowed", a)
+		}
+	}
+	if !publicAddr(net.ParseIP("1.1.1.1")) {
+		t.Error("1.1.1.1 refused")
+	}
+	if _, err := fetchLink("http://127.0.0.1:1/x"); err == nil {
+		t.Error("loopback fetched")
 	}
 }

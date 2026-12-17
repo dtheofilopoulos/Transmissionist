@@ -110,6 +110,7 @@ func refreshIndex(c Config) map[string]mediaRef {
 	}
 	media.Unlock()
 	idx := map[string]mediaRef{}
+	ok := false
 	for _, a := range []struct {
 		app  string
 		conn ArrConn
@@ -121,31 +122,44 @@ func refreshIndex(c Config) map[string]mediaRef {
 		var h arrHistory
 		if arrGet(a.conn, "/api/v3/history?page=1&pageSize=1000&sortKey=date&sortDirection=descending&eventType=1", &h) == nil {
 			h.add(a.app, idx)
+			ok = true
 		}
 	}
 	media.Lock()
-	media.index, media.indexAt = idx, time.Now()
+	if ok || media.index == nil {
+		media.index = idx
+	}
+	if ok {
+		media.indexAt = time.Now() // a failed look is tried again at the next request
+	}
+	idx = media.index
 	media.Unlock()
 	return idx
 }
 
 // lookOne: an older download, asked about by its id (a few per request).
-func lookOne(c Config, hash string) (mediaRef, bool) {
+// sure: false when Radarr or Sonarr didn't answer (asked again later).
+func lookOne(c Config, hash string) (ref mediaRef, found, sure bool) {
+	sure = true
 	for _, a := range []struct {
 		app  string
 		conn ArrConn
 	}{{"radarr", c.Radarr}, {"sonarr", c.Sonarr}} {
+		if a.conn.URL == "" || a.conn.Key == "" {
+			continue
+		}
 		var h arrHistory
 		if arrGet(a.conn, "/api/v3/history?page=1&pageSize=5&downloadId="+hash, &h) != nil {
+			sure = false
 			continue
 		}
 		idx := map[string]mediaRef{}
 		h.add(a.app, idx)
 		if r, ok := idx[hash]; ok {
-			return r, true
+			return r, true, true
 		}
 	}
-	return mediaRef{}, false
+	return mediaRef{}, false, sure
 }
 
 func describe(c Config, r mediaRef) (mediaInfo, bool) {
@@ -263,12 +277,19 @@ func mediaAPI(w http.ResponseWriter, r *http.Request) {
 			media.Lock()
 			at, tried := media.missed[h]
 			media.Unlock()
-			if (tried && time.Since(at) < 6*time.Hour) || asked >= 10 {
+			if tried && time.Since(at) < 6*time.Hour {
 				items[strings.ToLower(h)] = nil
 				continue
 			}
+			if asked >= 10 {
+				continue // not in the answer: the app asks again
+			}
 			asked++
-			if ref, ok = lookOne(c, h); ok {
+			var sure bool
+			if ref, ok, sure = lookOne(c, h); !ok && !sure {
+				continue // Radarr/Sonarr didn't answer: not marked as unknown
+			}
+			if ok {
 				media.Lock()
 				if len(media.found) > 5000 {
 					media.found = map[string]mediaRef{}

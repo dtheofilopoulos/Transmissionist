@@ -147,7 +147,10 @@
     <form id="f-pk" autocomplete="off">
       <p class="lead" id="pk-where" hidden></p>
       <div id="pk-add-row">
-        <label class="f">Name<input type="text" name="name" maxlength="60" placeholder="iPhone"></label>
+        <div class="row">
+          <label class="f">Name<input type="text" name="name" maxlength="60" placeholder="iPhone"></label>
+          <label class="f">Your password<input type="password" name="password" autocomplete="current-password" required></label>
+        </div>
         <div class="actions"><button class="primary" type="submit">Add a passkey on this device</button><span class="msg" role="status"></span></div>
       </div>
     </form>
@@ -489,7 +492,8 @@ async function loadPasskeys() {
 $('#f-pk').addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target; say(f, ''); busy(f, true);
   try {
-    const b = await api('passkeys/begin', {});
+    const b = await api('passkeys/begin', { password: f.password.value });
+    f.password.value = '';
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: b64d(b.challenge), rp: { id: b.rpId, name: b.rpName },
       user: { id: b64d(b.userId), name: b.userName, displayName: b.userName },

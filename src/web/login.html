@@ -510,6 +510,14 @@
         setTimeout(() => location.replace(nextPage()), 450);
         return;
       }
+      const j = await res.json().catch(() => ({}));
+      if (j.error === 'expired') {
+        // The page was open a long time: ready again, nothing counted.
+        setState('idle');
+        fail('That took too long. Choose the passkey again.', false);
+        if (conditional && PublicKeyCredential.isConditionalMediationAvailable) withPasskey(true);
+        return;
+      }
       fail(res.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : 'That passkey isn\u2019t one added here. Use your password, then add it in Transmissionist\u2019s settings.', false);
     } catch (e) {
       fail('Can\u2019t reach the server. Check your connection and try again.', false);

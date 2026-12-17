@@ -11,9 +11,11 @@ import (
 	"html"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -65,7 +67,7 @@ func sendHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 401, map[string]string{"error": "wrong key"})
 		return
 	}
-	fails.clear(ip)
+	fails.release(ip) // the right key: this try doesn't count (it doesn't clear the password's)
 	body, err := io.ReadAll(io.LimitReader(r.Body, 8<<20))
 	if err != nil {
 		writeJSON(w, 400, map[string]string{"error": "couldn't read it"})
@@ -150,7 +152,29 @@ func isTorrentFile(b []byte) bool {
 
 // fetchLink: what a shared link points at (4 MB at most).
 func fetchLink(u string) ([]byte, error) {
-	cl := &http.Client{Timeout: 20 * time.Second}
+	// Only addresses on the internet: never this NAS or the home network
+	// (a shared page could redirect there), checked at every hop.
+	d := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return err
+		}
+		ip := net.ParseIP(host)
+		if ip == nil || !linkAllowed(ip) {
+			return errors.New("not an address on the internet")
+		}
+		return nil
+	}}
+	cl := &http.Client{
+		Timeout:   20 * time.Second,
+		Transport: &http.Transport{DialContext: d.DialContext, Proxy: nil, TLSHandshakeTimeout: 10 * time.Second},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("too many redirects")
+			}
+			return nil
+		},
+	}
 	req, err := http.NewRequest("GET", u, nil)
 	if err != nil {
 		return nil, err
@@ -165,4 +189,26 @@ func fetchLink(u string) ([]byte, error) {
 		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+}
+
+// linkAllowed: where a shared link may lead (tests let it reach their own
+// server).
+var linkAllowed = publicAddr
+
+// publicAddr: an address on the internet (not loopback, private, link-local,
+// shared or reserved).
+func publicAddr(ip net.IP) bool {
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		ip.IsMulticast() || ip.IsUnspecified() || ip.IsInterfaceLocalMulticast() {
+		return false
+	}
+	if v4 := ip.To4(); v4 != nil {
+		// 100.64/10 (carrier NAT), 0/8, 192.0.0/24, 198.18/15, 240/4
+		switch {
+		case v4[0] == 100 && v4[1]&0xc0 == 64, v4[0] == 0, v4[0] == 192 && v4[1] == 0 && v4[2] == 0,
+			v4[0] == 198 && (v4[1] == 18 || v4[1] == 19), v4[0] >= 240:
+			return false
+		}
+	}
+	return true
 }
