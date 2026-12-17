@@ -18,3 +18,17 @@ func TestQCIDFromName(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicIPParse(t *testing.T) {
+	for in, want := range map[string]string{
+		"<html><body>Current IP Address: 91.138.130.157</body></html>": "91.138.130.157",
+		"46.103.247.138\n": "46.103.247.138",
+	} {
+		if got := ipv4Re.FindString(in); got != want {
+			t.Errorf("%q: got %q", in, got)
+		}
+	}
+}
+
+// No lookups of the public address from tests.
+func init() { publicIPSources = nil }

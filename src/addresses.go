@@ -1,20 +1,29 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"io"
+	"log"
 	"net"
 	"net/http"
+	"regexp"
 	"strings"
+	"sync"
+	"time"
 )
 
-// Addresses: where the web UI is, at home and away.
+// Addresses: where the web UI is, at home and away. Synology answers for
+// <address with dashes>.<QuickConnect ID>.direct.quickconnect.to with the
+// address written in the name, and the QuickConnect certificate covers them
+// all (*.<ID>.direct.quickconnect.to). The ID comes from the certificate,
+// nothing set by hand.
 //
-//   - Away: <QuickConnect ID>.direct.quickconnect.to, the ID read from the
-//     QuickConnect certificate (nothing set by hand).
-//   - Home: Synology's name for this NAS's own address,
-//     <192-168-1-10>.<ID>.direct.quickconnect.to, which points straight at
-//     it and has HTTPS with the same certificate; the plain address over
-//     http when the certificate doesn't name it.
+//   - Home: the NAS's own address, 10-27-27-100.<ID>.direct.quickconnect.to
+//     (the address itself over http when the certificate doesn't name it).
+//   - Away: the home's public address, 91-138-130-157.<ID>...; it changes
+//     when the provider gives a new address, so it's looked up every few
+//     minutes and the web UI learns the new name whenever it reaches the NAS.
 //
 // The web UI moves itself to whichever one answers.
 type Addresses struct {
@@ -102,8 +111,8 @@ func currentAddresses() Addresses {
 		}
 		return fmt.Sprintf("%s://%s:%d/transmission/web/", scheme, host, c.Port)
 	}
-	if id != "" {
-		host := id + qcDirect
+	if ip := publicIP(); id != "" && ip != nil {
+		host := strings.ReplaceAll(ip.String(), ".", "-") + "." + id + qcDirect
 		a.Away = url(httpsNow && certs.covers(host), host)
 	}
 	if ip := lanIP(); ip != nil {
@@ -139,4 +148,83 @@ func pingHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// The home's public address, as the internet sees the NAS. Asked of
+// Synology's own checker (the one DSM uses), another one if that fails;
+// kept for 5 minutes. Transmissionist's traffic doesn't go through the VPN,
+// so this is the home's address, not NordVPN's.
+var pub struct {
+	sync.Mutex
+	ip      net.IP
+	at      time.Time
+	running bool
+}
+
+var publicIPSources = strings.Split(envOr("TRANSMISSIONIST_CHECKIP", "http://checkip.synology.com/,https://api.ipify.org/"), ",")
+
+var ipv4Re = regexp.MustCompile(`\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b`)
+
+// publicIP: the last known address straight away; a fresh look in the
+// background when it's older than 5 minutes.
+func publicIP() net.IP {
+	pub.Lock()
+	ip, stale := pub.ip, time.Since(pub.at) > 5*time.Minute
+	if stale && !pub.running {
+		pub.running = true
+		go refreshPublicIP()
+	}
+	pub.Unlock()
+	return ip
+}
+
+func refreshPublicIP() {
+	ip := lookPublicIP()
+	pub.Lock()
+	defer pub.Unlock()
+	pub.running = false
+	pub.at = time.Now()
+	if ip == nil {
+		return // keep the last one
+	}
+	if pub.ip != nil && !pub.ip.Equal(ip) {
+		log.Printf("the home's public address changed: %s (was %s)", ip, pub.ip)
+	}
+	pub.ip = ip
+}
+
+func lookPublicIP() net.IP {
+	cl := &http.Client{Timeout: 8 * time.Second}
+	for _, src := range publicIPSources {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
+		r, err := cl.Do(req)
+		if err == nil {
+			b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
+			r.Body.Close()
+			if m := ipv4Re.FindString(string(b)); r.StatusCode == 200 && m != "" {
+				if ip := net.ParseIP(m).To4(); ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() {
+					cancel()
+					return ip
+				}
+			}
+		}
+		cancel()
+	}
+	return nil
+}
+
+// watchPublicIP: keep the address fresh, so the away name is right when
+// someone asks.
+func watchPublicIP(stop <-chan struct{}) {
+	t := time.NewTicker(5 * time.Minute)
+	defer t.Stop()
+	for {
+		publicIP()
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+		}
+	}
 }
