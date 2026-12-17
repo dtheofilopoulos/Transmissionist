@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Transmissionist">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1224" media="(prefers-color-scheme: dark)">
 <title>Transmissionist</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -38,7 +43,7 @@
   header .ver { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 8px; }
   header a { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--r); white-space: nowrap;
     background: var(--primary-soft); color: var(--primary-text); text-decoration: none; font-weight: 600; font-size: 14px; }
-  main { max-width: 720px; margin: 0 auto; padding: 16px 16px max(48px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+  main { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 16px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px 24px 16px; }
   h2 { margin: 0; padding: 12px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
   .lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
