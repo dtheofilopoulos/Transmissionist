@@ -600,6 +600,12 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	case p == "/auth/login" && r.Method == http.MethodPost:
 		login(w, r)
 		return
+	case p == "/transmissionist/send":
+		sendHandler(w, r)
+		return
+	case strings.HasPrefix(p, "/auth/passkey/"):
+		passkeyLoginAPI(w, r)
+		return
 	case strings.HasPrefix(p, "/transmissionist/hook/"):
 		hookAPI(w, r)
 		return

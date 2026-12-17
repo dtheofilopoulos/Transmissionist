@@ -75,6 +75,7 @@ func serve() error {
 	go keepWebUI(stop)
 	go watchDownloads(stop)
 	go watchPublicIP(stop)
+	go watchDisk(stop)
 	go sendHandedOver(stop)
 	go func() {
 		// Settings handed over by the root task while running.

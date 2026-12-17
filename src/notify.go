@@ -245,8 +245,27 @@ type rpcTorrent struct {
 
 // torrents asks Transmission for every torrent (only the few fields needed).
 func transmissionTorrents() ([]rpcTorrent, error) {
+	raw, err := trCall("torrent-get", map[string]any{"fields": []string{"hashString", "name", "leftUntilDone", "sizeWhenDone", "error", "doneDate"}})
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Torrents []rpcTorrent `json:"torrents"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return out.Torrents, nil
+}
+
+// trCall: one call to Transmission's RPC with the saved login; its
+// "arguments" back.
+func trCall(method string, args any) (json.RawMessage, error) {
 	c := currentConfig()
-	q := []byte(`{"method":"torrent-get","arguments":{"fields":["hashString","name","leftUntilDone","sizeWhenDone","error","doneDate"]}}`)
+	q, err := json.Marshal(map[string]any{"method": method, "arguments": args})
+	if err != nil {
+		return nil, err
+	}
 	cl := &http.Client{Transport: backendTransport, Timeout: 30 * time.Second}
 	call := func(sid string) (*http.Response, []byte, error) {
 		req, err := http.NewRequest("POST", strings.TrimRight(c.TransmissionURL, "/")+"/transmission/rpc", bytes.NewReader(q))
@@ -281,10 +300,8 @@ func transmissionTorrents() ([]rpcTorrent, error) {
 		return nil, fmt.Errorf("Transmission answered HTTP %d", resp.StatusCode)
 	}
 	var out struct {
-		Result    string `json:"result"`
-		Arguments struct {
-			Torrents []rpcTorrent `json:"torrents"`
-		} `json:"arguments"`
+		Result    string          `json:"result"`
+		Arguments json.RawMessage `json:"arguments"`
 	}
 	if err := json.Unmarshal(b, &out); err != nil {
 		return nil, err
@@ -292,7 +309,7 @@ func transmissionTorrents() ([]rpcTorrent, error) {
 	if out.Result != "success" {
 		return nil, errors.New("Transmission: " + out.Result)
 	}
-	return out.Arguments.Torrents, nil
+	return out.Arguments, nil
 }
 
 // Transmission's session id, kept between calls (it answers 409 with a new one).

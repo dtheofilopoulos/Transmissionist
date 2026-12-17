@@ -46,6 +46,10 @@ type Config struct {
 	// Notifications on phones and computers for downloads that finished.
 	PushDownloads bool `json:"push_downloads"`
 
+	// The key for "Send to NAS" (an iPhone Shortcut, a script): adds
+	// torrents without a sign-in. Empty: off.
+	SendKey string `json:"send_key,omitempty"`
+
 	Radarr ArrConn `json:"radarr"`
 	Sonarr ArrConn `json:"sonarr"`
 

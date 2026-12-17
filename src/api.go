@@ -182,6 +182,26 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, stateJSON(r))
 		return
 	}
+	if strings.HasPrefix(p, "/transmissionist/api/passkeys") {
+		passkeySettingsAPI(w, r, p)
+		return
+	}
+	if r.Method == http.MethodGet && p == "/transmissionist/api/disk" {
+		diskAPI(w, r)
+		return
+	}
+	if r.Method == http.MethodGet && p == "/transmissionist/api/media" {
+		mediaAPI(w, r)
+		return
+	}
+	if r.Method == http.MethodGet && strings.HasPrefix(p, "/transmissionist/api/poster/") {
+		posterAPI(w, r, p)
+		return
+	}
+	if r.Method == http.MethodGet && p == "/transmissionist/api/live" {
+		liveHandler(w, r)
+		return
+	}
 	if r.Method == http.MethodGet && p == "/transmissionist/api/addresses" {
 		writeJSON(w, 200, currentAddresses())
 		return
@@ -282,6 +302,23 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, map[string]bool{"ok": true})
+	case "/transmissionist/api/send-key":
+		var in struct {
+			On bool `json:"on"`
+		}
+		if json.Unmarshal(body, &in) != nil {
+			writeJSON(w, 400, map[string]string{"error": "bad_request"})
+			return
+		}
+		key := ""
+		if in.On {
+			key = newSendKey() // a new one each time: the old one stops working
+		}
+		if _, err := updateConfig(func(c *Config) error { c.SendKey = key; return nil }); err != nil {
+			writeJSON(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "key": key})
 	case "/transmissionist/api/signout-everywhere":
 		c, err := updateConfig(func(c *Config) error { c.Secret = randomHex(32); return nil })
 		if err != nil {
@@ -582,6 +619,7 @@ func stateJSON(r *http.Request) map[string]any {
 		"sonarr":       arrState(c.Sonarr, found["sonarr"]),
 		"runs":         recentRuns(),
 		"push":         map[string]any{"devices": push.Count(), "downloads": c.PushDownloads, "nordvpn": nordvpnHandsOver()},
+		"sendKey":      c.SendKey,
 		"importedFrom": c.ImportedFrom,
 	}
 }

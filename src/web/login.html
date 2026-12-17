@@ -221,6 +221,25 @@
   }
   @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
 
+  .passkey {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    font: 600 .95rem/1 var(--font);
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line, color-mix(in srgb, var(--text) 18%, transparent));
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .passkey:hover { background: var(--hover); }
+  .passkey:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .passkey svg { width: 20px; height: 20px; fill: currentColor; }
+
   .progress {
     height: 3px;
     margin-top: 12px;
@@ -278,7 +297,7 @@
 </style>
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Zm2 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></symbol><symbol id="i-visibility" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></symbol><symbol id="i-visibility_off" viewBox="0 0 24 24"><path d="M2.8 4.2 4.2 2.8l17 17-1.4 1.4-3.2-3.2A11 11 0 0 1 12 19C6.5 19 2.7 14.8 1.5 12a13 13 0 0 1 4-4.9L2.8 4.2ZM12 5c5.5 0 9.3 4.2 10.5 7a13.2 13.2 0 0 1-3.2 4.3L16 13a4 4 0 0 0-5-5L8.6 5.6A10.6 10.6 0 0 1 12 5Zm-4 7a4 4 0 0 0 5.4 3.8L8.2 10.6c-.1.4-.2.9-.2 1.4Z"/></symbol><symbol id="i-error" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Zm2 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></symbol><symbol id="i-visibility" viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></symbol><symbol id="i-visibility_off" viewBox="0 0 24 24"><path d="M2.8 4.2 4.2 2.8l17 17-1.4 1.4-3.2-3.2A11 11 0 0 1 12 19C6.5 19 2.7 14.8 1.5 12a13 13 0 0 1 4-4.9L2.8 4.2ZM12 5c5.5 0 9.3 4.2 10.5 7a13.2 13.2 0 0 1-3.2 4.3L16 13a4 4 0 0 0-5-5L8.6 5.6A10.6 10.6 0 0 1 12 5Zm-4 7a4 4 0 0 0 5.4 3.8L8.2 10.6c-.1.4-.2.9-.2 1.4Z"/></symbol><symbol id="i-passkey" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-7 1.6-7 4.5V20h11.3a6 6 0 0 1-.3-2c0-1.8.8-3.4 2-4.5-1.7-.3-3.9-.5-6-.5Zm9.5-1a3.5 3.5 0 0 0-1 6.86V22l1.5 1 1.5-1-1-1 1-1-1-1v-.14A3.5 3.5 0 0 0 18.5 12Zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></symbol><symbol id="i-error" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></symbol></svg>
   <main class="card" id="card" data-state="idle">
     <img class="logo" src="/transmissionist/transmissionic.svg" alt="" width="64" height="64">
     <h1 class="brand">Transmiss<span class="accent">ionic</span></h1>
@@ -288,7 +307,7 @@
     <form id="login" novalidate>
       <div class="field">
         <svg class="material-symbols-outlined icon" aria-hidden="true"><use href="#i-person"/></svg>
-        <input id="username" name="username" type="text" placeholder=" " autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus aria-describedby="error">
+        <input id="username" name="username" type="text" placeholder=" " autocomplete="username webauthn" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus aria-describedby="error">
         <label for="username">Username</label>
       </div>
 
@@ -313,6 +332,7 @@
 
       <button class="submit" id="submit" type="submit" aria-disabled="false"><span class="label">Sign in</span></button>
       <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+      <button class="passkey" id="passkey" type="button" hidden><svg aria-hidden="true"><use href="#i-passkey"/></svg><span>Sign in with a passkey</span></button>
     </form>
 
     <p class="sr" id="status" role="status"></p>
@@ -444,6 +464,70 @@
   function nextPage() {
     const n = new URLSearchParams(location.search).get('next') || '';
     return /^\/[A-Za-z0-9._~\/-]*$/.test(n) && !n.startsWith('//') ? n : '/';
+  }
+
+  // Passkeys (Face ID, Touch ID): offered in the username field's
+  // suggestions and by the button, on addresses where one was added.
+  const pkBtn = document.getElementById('passkey');
+  const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  let waiting = null; // the suggestion request, stopped when the button is used
+
+  async function beginPasskey() {
+    const r = await fetch('/auth/passkey/begin', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    return r.ok ? r.json() : null;
+  }
+
+  async function withPasskey(conditional) {
+    const b = await beginPasskey();
+    if (!b) return;
+    const opts = { publicKey: { challenge: dec(b.challenge), rpId: b.rpId, userVerification: 'required', timeout: 120000 } };
+    if (conditional) {
+      waiting = new AbortController();
+      opts.mediation = 'conditional';
+      opts.signal = waiting.signal;
+    }
+    let cred;
+    try {
+      cred = await navigator.credentials.get(opts);
+    } catch (e) {
+      if (!conditional && e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') fail('The passkey didn\u2019t work. Try again, or use your password.', false);
+      return;
+    }
+    if (!cred) return;
+    clearError();
+    setState('loading');
+    try {
+      const res = await fetch('/auth/passkey/finish', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: cred.id, clientData: enc(cred.response.clientDataJSON), authData: enc(cred.response.authenticatorData),
+          signature: enc(cred.response.signature), remember: remember.checked
+        })
+      });
+      if (res.ok) {
+        setState('done');
+        setTimeout(() => location.replace(nextPage()), 450);
+        return;
+      }
+      fail(res.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : 'That passkey isn\u2019t one added here. Use your password, then add it in Transmissionist\u2019s settings.', false);
+    } catch (e) {
+      fail('Can\u2019t reach the server. Check your connection and try again.', false);
+    }
+  }
+
+  if (window.PublicKeyCredential && window.isSecureContext) {
+    beginPasskey().then((b) => {
+      if (!b || !b.any) return;
+      pkBtn.hidden = false;
+      if (PublicKeyCredential.isConditionalMediationAvailable) {
+        PublicKeyCredential.isConditionalMediationAvailable().then((ok) => { if (ok) withPasskey(true); }).catch(() => {});
+      }
+    }).catch(() => {});
+    pkBtn.addEventListener('click', () => {
+      if (waiting) { waiting.abort(); waiting = null; }
+      withPasskey(false);
+    });
   }
 
   // Already signed in? Skip the form.

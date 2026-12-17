@@ -92,6 +92,9 @@
   .runs { display: grid; gap: 10px; margin-top: 4px; }
   .run { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
   .run .t { color: var(--muted); }
+  .steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+  .steps li { margin-bottom: 6px; }
+  #pk-list .run { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .run ul { margin: 4px 0 0; padding-left: 18px; }
   details summary { cursor: pointer; color: var(--primary-text); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -134,6 +137,39 @@
         <label class="f">New password again<input type="password" name="password2" autocomplete="new-password"></label>
       </div>
       <div class="actions"><button class="primary" type="submit">Save</button><button type="button" id="signout-all">Sign out everywhere else</button><span class="msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-pk">
+    <h2 id="h-pk">Passkeys</h2>
+    <p class="lead">Sign in with Face ID, Touch ID or a security key instead of the password. A passkey works on the address it was added on, so add it on the one you use from outside (your DDNS name, say). The password keeps working too.</p>
+    <div id="pk-list" class="runs"></div>
+    <form id="f-pk" autocomplete="off">
+      <p class="lead" id="pk-where" hidden></p>
+      <div id="pk-add-row">
+        <label class="f">Name<input type="text" name="name" maxlength="60" placeholder="iPhone"></label>
+        <div class="actions"><button class="primary" type="submit">Add a passkey on this device</button><span class="msg" role="status"></span></div>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-send">
+    <h2 id="h-send">Send to NAS</h2>
+    <p class="lead">Add torrents from your iPhone's share sheet (an Apple Shortcut) or any script, with a key of its own instead of the sign-in. The key can only add torrents.</p>
+    <form id="f-send" autocomplete="off">
+      <div id="send-on" hidden>
+        <label class="f">Address<input type="text" name="url" readonly></label>
+        <label class="f">Key<input type="text" name="key" readonly></label>
+        <details><summary>Make the Shortcut on iPhone</summary>
+          <ol class="steps">
+            <li>Shortcuts app → <b>+</b> → name it <b>Send to NAS</b>. In its details (ⓘ), turn on <b>Show in Share Sheet</b> and choose <b>URLs</b>, <b>Text</b> and <b>Files</b>.</li>
+            <li>Add <b>Get Contents of URL</b>: the address above, Method <b>POST</b>, a Header <code>Authorization</code> = <code>Bearer</code>, a space and the key, Request Body <b>File</b> = <b>Shortcut Input</b>.</li>
+            <li>Add <b>Get Dictionary Value</b> for <code>message</code>, then <b>Show Notification</b> with it.</li>
+            <li>Now share a magnet link, a page that has one, a .torrent file or a link to one, and choose <b>Send to NAS</b>.</li>
+          </ol>
+        </details>
+      </div>
+      <div class="actions"><button class="primary" type="button" id="send-new">Make a key</button><button type="button" id="send-off" hidden>Turn off</button><span class="msg" role="status"></span></div>
     </form>
   </section>
 
@@ -413,9 +449,91 @@ function render(s) {
     $('#imported-text').textContent = `The sign-in and Transmission's login came from ${s.importedFrom}. Delete that file (it holds the passwords in plain text, on a shared folder) and change both passwords. The button below also signs out every other browser, since the old file held the key to their sessions.`;
   }
   renderStatus(s, lastTest);
+  renderSend(s);
 }
 
 let lastTest = null;
+// Passkeys: listed everywhere; added only where the browser can make one
+// for this address (https on a name, not in DSM's window).
+const b64e = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function loadPasskeys() {
+  const box = $('#pk-list'), f = $('#f-pk');
+  let j;
+  try { j = await api('passkeys'); } catch (e) { box.textContent = ''; return; }
+  box.replaceChildren();
+  if (!j.passkeys.length) {
+    const p = document.createElement('p'); p.className = 'lead'; p.textContent = 'None yet.'; box.append(p);
+  }
+  for (const k of j.passkeys) {
+    const row = document.createElement('div'); row.className = 'run';
+    const t = document.createElement('span');
+    t.textContent = k.name + ' \u00b7 ' + k.rpId + ' \u00b7 added ' + when(k.created) + (k.lastUsed && !k.lastUsed.startsWith('0001') ? ' \u00b7 last used ' + when(k.lastUsed) : '');
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Remove';
+    del.addEventListener('click', async () => {
+      if (!confirm('Remove the passkey \u201c' + k.name + '\u201d? Signing in with it stops working.')) return;
+      try { await api('passkeys/remove', { id: k.id }); } catch (e) { alert(e.message); }
+      loadPasskeys();
+    });
+    row.append(t, del); box.append(row);
+  }
+  const can = !inDSM && window.PublicKeyCredential && window.isSecureContext && j.here;
+  $('#pk-add-row').hidden = !can;
+  const where = $('#pk-where');
+  where.hidden = !!can;
+  where.textContent = inDSM
+    ? 'To add one, open these settings on the device itself, at https://<your DDNS name>:9092/transmissionist/, and sign in.'
+    : 'Passkeys need https and a name (not an IP address): open these settings at https://<your DDNS name>:9092/transmissionist/.';
+  if (can && !f.name.value) f.name.value = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Android/.test(navigator.userAgent) ? 'Android' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'Passkey';
+}
+$('#f-pk').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target; say(f, ''); busy(f, true);
+  try {
+    const b = await api('passkeys/begin', {});
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: b64d(b.challenge), rp: { id: b.rpId, name: b.rpName },
+      user: { id: b64d(b.userId), name: b.userName, displayName: b.userName },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }, { type: 'public-key', alg: -257 }],
+      excludeCredentials: (b.exclude || []).map((id) => ({ type: 'public-key', id: b64d(id) })),
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, timeout: 120000, attestation: 'none'
+    } });
+    const r = cred.response;
+    if (!r.getPublicKey || !r.getAuthenticatorData) throw new Error('This browser is too old for passkeys here.');
+    await api('passkeys/finish', { clientData: b64e(r.clientDataJSON), authData: b64e(r.getAuthenticatorData()), publicKey: b64e(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), name: f.name.value.trim() });
+    say(f, 'Added. Next time, choose the passkey on the sign-in page.', true);
+    loadPasskeys();
+  } catch (err) {
+    say(f, err && err.name === 'InvalidStateError' ? 'This device already has a passkey here.' : err && err.name === 'NotAllowedError' ? 'Cancelled.' : (err.message || 'Didn\u2019t work.'), false);
+  } finally { busy(f, false); }
+});
+
+// Send to NAS: the address to post to (the one these settings are open on,
+// or the away address from DSM's window) and the key.
+function renderSend(s) {
+  const f = $('#f-send'), on = !!s.sendKey;
+  $('#send-on').hidden = !on;
+  $('#send-off').hidden = !on;
+  $('#send-new').textContent = on ? 'Make a new key' : 'Make a key';
+  const a = s.gateway && s.gateway.addresses;
+  // The away address (it works from anywhere); else the one open now.
+  const base = a && a.away ? new URL(a.away).origin : (!inDSM ? location.origin : '');
+  f.url.value = base ? base + '/transmissionist/send' : '(your NAS address, Transmissionist\u2019s port)/transmissionist/send';
+  f.key.value = s.sendKey || '';
+}
+$('#send-new').addEventListener('click', async () => {
+  const f = $('#f-send');
+  if (state && state.sendKey && !confirm('Make a new key? The old one stops working, so update your Shortcut.')) return;
+  busy(f, true);
+  try { await api('send-key', { on: true }); say(f, 'Done. Copy the key into your Shortcut.', true); await load(); }
+  catch (e) { say(f, e.message, false); } finally { busy(f, false); }
+});
+$('#send-off').addEventListener('click', async () => {
+  const f = $('#f-send'); busy(f, true);
+  try { await api('send-key', { on: false }); say(f, 'Turned off.', true); await load(); }
+  catch (e) { say(f, e.message, false); } finally { busy(f, false); }
+});
+['url', 'key'].forEach((n) => $('#f-send')[n].addEventListener('focus', (e) => e.target.select()));
+
 async function load() {
   const s = await api('state');
   if (s.setup) setupMode(s); else render(s);
@@ -546,7 +664,8 @@ $('#f-port').addEventListener('submit', async (e) => {
 $('#imported-done').addEventListener('click', async () => { await api('imported-done', {}); load(); });
 
 load().then(async () => {
-  if (state.setup) return;
+  if (state.setup) { $('#h-pk').parentElement.hidden = true; return; }
+  loadPasskeys();
   try { const j = await api('test', {}); lastTest = j.test; renderStatus(state, lastTest); } catch (e) { /* shown on demand */ }
 }).catch(err => {
   $('#status').textContent = err.message;
