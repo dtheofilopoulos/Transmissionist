@@ -54,8 +54,9 @@ func TestHTTPAndHTTPSOnOnePort(t *testing.T) {
 	defer close(stop)
 	go gw.run(stop)
 	base := fmt.Sprintf("127.0.0.1:%d", port)
-	for i := 0; i < 50; i++ {
-		if ok, _, _ := gw.status(); ok {
+	for i := 0; i < 100; i++ { // listening (gw's status may still be an earlier test's)
+		if c, err := net.Dial("tcp", base); err == nil {
+			c.Close()
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
