@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -22,7 +23,9 @@ import (
 //
 //   - Home: the NAS's own address, 10-27-27-100.<ID>.direct.quickconnect.to
 //     (the address itself over http when the certificate doesn't name it).
-//   - Away: the home's public address, 91-138-130-157.<ID>...; it changes
+//   - Away: a name of your own when a DSM certificate names it and it points
+//     at the home (a Synology DDNS name, say): the same every time. Otherwise
+//     the home's public address, 91-138-130-157.<ID>...; that one changes
 //     when the provider gives a new address, so it's looked up every few
 //     minutes and the web UI learns the new name whenever it reaches the NAS.
 //
@@ -112,10 +115,11 @@ func currentAddresses() Addresses {
 		}
 		return fmt.Sprintf("%s://%s:%d/transmission/web/", scheme, host, c.Port)
 	}
-	if n := ddnsName(); n != "" {
+	if n := ddnsName(); n != "" && httpsNow && certs.covers(n) {
 		// A name of your own (Synology DDNS, say) that points at the home
-		// and has a certificate: the same address every time.
-		a.Away = url(httpsNow, n)
+		// and has a certificate: the same address every time. Over HTTPS
+		// only, so a wrong DNS answer can't send a password elsewhere.
+		a.Away = url(true, n)
 	} else if ip := publicIP(); id != "" && ip != nil {
 		host := strings.ReplaceAll(ip.String(), ".", "-") + "." + id + qcDirect
 		a.Away = url(httpsNow && certs.covers(host), host)
@@ -200,9 +204,11 @@ var lookupHost = func(ctx context.Context, h string) ([]string, error) {
 	return net.DefaultResolver.LookupHost(ctx, h)
 }
 
-func findDDNS(ip net.IP) string {
+// sure: false when a lookup failed and nothing matched (try again soon,
+// keep the name known before).
+func findDDNS(ip net.IP) (name string, sure bool) {
 	if ip == nil {
-		return ""
+		return "", true
 	}
 	certs.refresh(false)
 	certs.mu.Lock()
@@ -215,44 +221,51 @@ func findDDNS(ip net.IP) string {
 	}
 	certs.mu.Unlock()
 	sort.Strings(names)
+	sure = true
+	// One deadline for all of them, so slow DNS can't hold things up long.
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
 	for _, n := range names {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		addrs, err := lookupHost(ctx, n)
-		cancel()
 		if err != nil {
+			var de *net.DNSError
+			if !(errors.As(err, &de) && de.IsNotFound) {
+				sure = false
+			}
 			continue
 		}
 		for _, a := range addrs {
 			if x := net.ParseIP(a); x != nil && x.Equal(ip) {
-				return n
+				return n, true
 			}
 		}
 	}
-	return ""
+	return "", sure
 }
 
 func refreshPublicIP() {
 	looked := lookPublicIP()
 	pub.Lock()
+	if looked != nil {
+		if pub.ip != nil && !pub.ip.Equal(looked) {
+			log.Printf("the home's public address changed: %s (was %s)", looked, pub.ip)
+		}
+		pub.ip = looked // known at once, before the names are checked
+	}
 	ip := pub.ip
 	pub.Unlock()
-	if looked != nil {
-		ip = looked
-	}
-	ddns := findDDNS(ip) // outside the lock: it asks DNS
+	ddns, sure := findDDNS(ip) // outside the lock: it asks DNS
 	pub.Lock()
 	defer pub.Unlock()
 	pub.running = false
-	pub.ddns = ddns
-	if looked == nil {
-		pub.next = time.Now().Add(30 * time.Second) // keep the last one; soon again
+	if sure {
+		pub.ddns = ddns
+	}
+	if looked == nil || !sure {
+		pub.next = time.Now().Add(30 * time.Second) // keep what's known; soon again
 		return
 	}
 	pub.next = time.Now().Add(4*time.Minute + 30*time.Second) // before the next tick
-	if pub.ip != nil && !pub.ip.Equal(looked) {
-		log.Printf("the home's public address changed: %s (was %s)", looked, pub.ip)
-	}
-	pub.ip = looked
 }
 
 func lookPublicIP() net.IP {

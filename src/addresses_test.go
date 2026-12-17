@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"testing"
+	"time"
 )
 
 func TestQCIDFromName(t *testing.T) {
@@ -48,19 +49,30 @@ func TestFindDDNS(t *testing.T) {
 		case "stale.example.com":
 			return []string{"46.103.247.138"}, nil
 		}
-		return nil, errors.New("no such host")
+		if h == "gone.example.org" {
+			return nil, &net.DNSError{Err: "no such host", Name: h, IsNotFound: true}
+		}
+		return nil, errors.New("timeout")
 	}
 	certs.mu.Lock()
 	saved := certs.byName
+	certs.checked = time.Now() // no reload from disk during the test
 	certs.byName = map[string]*certInfo{
-		"*.jeltz.direct.quickconnect.to": {}, "jeltz.synology.me": {}, "*.jeltz.synology.me": {}, "stale.example.com": {},
+		"*.jeltz.direct.quickconnect.to": {}, "jeltz.synology.me": {}, "*.jeltz.synology.me": {}, "stale.example.com": {}, "gone.example.org": {},
 	}
 	certs.mu.Unlock()
 	defer func() { certs.mu.Lock(); certs.byName = saved; certs.mu.Unlock() }()
-	if got := findDDNS(net.ParseIP("91.138.130.157")); got != "jeltz.synology.me" {
-		t.Fatalf("got %q", got)
+	if got, sure := findDDNS(net.ParseIP("91.138.130.157")); got != "jeltz.synology.me" || !sure {
+		t.Fatalf("got %q %v", got, sure)
 	}
-	if got := findDDNS(net.ParseIP("1.2.3.4")); got != "" {
-		t.Fatalf("got %q for an address no name points at", got)
+	if got, sure := findDDNS(net.ParseIP("1.2.3.4")); got != "" || !sure {
+		t.Fatalf("got %q %v for an address no name points at", got, sure)
+	}
+	// A failed lookup (not "no such name"): not sure, so the known name stays.
+	certs.mu.Lock()
+	certs.byName["broken.example.net"] = &certInfo{}
+	certs.mu.Unlock()
+	if got, sure := findDDNS(net.ParseIP("1.2.3.4")); got != "" || sure {
+		t.Fatalf("got %q %v with a failed lookup", got, sure)
 	}
 }
