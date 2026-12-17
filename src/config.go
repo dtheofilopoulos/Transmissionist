@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Config is everything the gateway keeps, in var/config.json (root and the
@@ -112,8 +113,15 @@ func loadConfig() error {
 		return err
 	}
 	if err == nil {
-		if err := json.Unmarshal(b, &c); err != nil {
-			return err
+		if jerr := json.Unmarshal(b, &c); jerr != nil {
+			// Damaged (a power cut while saving, say): kept aside, and
+			// Transmissionist starts as new (sign-in set again from home)
+			// rather than not at all.
+			aside := configPath() + ".damaged-" + time.Now().Format("20060102-150405")
+			_ = os.Rename(configPath(), aside)
+			log.Printf("settings file damaged (%v): kept as %s; starting with new settings", jerr, filepath.Base(aside))
+			c = defaultConfig()
+			err = os.ErrNotExist
 		}
 	}
 	c.normalize()
@@ -240,6 +248,11 @@ func writeFileAtomic(path string, b []byte, mode os.FileMode) error {
 	}
 	name := tmp.Name()
 	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Sync(); err != nil { // on disk before it takes the old one's place
 		tmp.Close()
 		os.Remove(name)
 		return err

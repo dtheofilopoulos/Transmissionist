@@ -50,6 +50,9 @@ fi
 # From here on: root's own copy. It always ends with exit 0, so the task's
 # fallback to the package's file never runs while this copy is there.
 
+# Missing for a moment while Package Center upgrades it: looked at again
+# after two minutes before anything is removed.
+[ -f "$PKG/INFO" ] || sleep 120
 if [ ! -f "$PKG/INFO" ]; then
     # The package is gone: take everything of root's away too.
     systemctl disable --now transmissionist-certs.timer >/dev/null 2>&1

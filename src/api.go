@@ -405,6 +405,16 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		old := currentConfig()
+		if in.Port != old.Port {
+			// Taken by another program: refused now, rather than this page
+			// (and the DSM window) left with nowhere to open.
+			l, err := net.Listen("tcp", fmt.Sprintf(":%d", in.Port))
+			if err != nil {
+				writeJSON(w, 409, map[string]string{"error": fmt.Sprintf("Port %d is in use by another program on the NAS: choose another.", in.Port)})
+				return
+			}
+			l.Close()
+		}
 		if _, err := updateConfig(func(c *Config) error {
 			c.Port = in.Port
 			c.TLS = map[bool]string{true: "auto", false: "off"}[in.HTTPS]

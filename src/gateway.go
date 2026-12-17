@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -235,7 +236,7 @@ func (g *gateway) run(stop <-chan struct{}) {
 		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", c.Port))
 		if err != nil {
 			g.mu.Lock()
-			first := !strings.Contains(g.listenErr, "in use") || !g.listening
+			prev := g.listenErr
 			g.listening = false
 			if errors.Is(err, errAddrInUse) || strings.Contains(err.Error(), "address already in use") {
 				g.listenErr = fmt.Sprintf("Port %d is in use by another program", c.Port)
@@ -243,6 +244,7 @@ func (g *gateway) run(stop <-chan struct{}) {
 				g.listenErr = err.Error()
 			}
 			msg := g.listenErr
+			first := msg != prev // said once, not every 15 seconds
 			g.mu.Unlock()
 			if first {
 				log.Printf("can't listen on %d: %s; trying again every 15 seconds", c.Port, msg)
@@ -725,7 +727,7 @@ func proxy(w http.ResponseWriter, r *http.Request, injectAuth bool) {
 	c := currentConfig()
 	backend := c.TransmissionURL
 	if strings.HasPrefix(r.URL.Path, "/vpn/") {
-		backend = c.VPNURL
+		backend = vpnURL(c)
 	}
 	target, err := url.Parse(backend)
 	if err != nil {
@@ -776,4 +778,23 @@ func proxy(w http.ResponseWriter, r *http.Request, injectAuth bool) {
 		},
 	}
 	rp.ServeHTTP(w, r)
+}
+
+// vpnURL: NordVPN Transmission's helper. On its usual address, the port it
+// was given in its own settings is followed (it writes it for DSM's window).
+var nordvpnPortFile = "/var/packages/NordVPNTransmission/target/ui/port"
+
+func vpnURL(c Config) string {
+	if c.VPNURL != "http://127.0.0.1:9095" {
+		return c.VPNURL // set by hand
+	}
+	b, err := os.ReadFile(nordvpnPortFile)
+	if err != nil {
+		return c.VPNURL
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(b)))
+	if err != nil || n < 1 || n > 65535 {
+		return c.VPNURL
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d", n)
 }
