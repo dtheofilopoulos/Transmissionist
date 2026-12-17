@@ -150,18 +150,20 @@ func pingHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// The home's public address, as the internet sees the NAS. Asked of
-// Synology's own checker (the one DSM uses), another one if that fails;
-// kept for 5 minutes. Transmissionist's traffic doesn't go through the VPN,
+// The home's public address, as the internet sees the NAS. Asked over
+// HTTPS first (an answer over plain http could be changed on the way), of
+// ipify, then Synology's own checker (the one DSM uses); looked at again every 5 minutes (30 seconds after a failure).
+// Transmissionist's traffic doesn't go through the VPN,
 // so this is the home's address, not NordVPN's.
 var pub struct {
 	sync.Mutex
 	ip      net.IP
-	at      time.Time
+	next    time.Time // when to look again
 	running bool
 }
 
-var publicIPSources = strings.Split(envOr("TRANSMISSIONIST_CHECKIP", "http://checkip.synology.com/,https://api.ipify.org/"), ",")
+// HTTPS first: an answer over plain http could be changed on the way.
+var publicIPSources = strings.Split(envOr("TRANSMISSIONIST_CHECKIP", "https://api.ipify.org/,https://checkip.synology.com/,http://checkip.synology.com/"), ",")
 
 var ipv4Re = regexp.MustCompile(`\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b`)
 
@@ -169,7 +171,7 @@ var ipv4Re = regexp.MustCompile(`\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b`)
 // background when it's older than 5 minutes.
 func publicIP() net.IP {
 	pub.Lock()
-	ip, stale := pub.ip, time.Since(pub.at) > 5*time.Minute
+	ip, stale := pub.ip, !time.Now().Before(pub.next)
 	if stale && !pub.running {
 		pub.running = true
 		go refreshPublicIP()
@@ -183,10 +185,11 @@ func refreshPublicIP() {
 	pub.Lock()
 	defer pub.Unlock()
 	pub.running = false
-	pub.at = time.Now()
 	if ip == nil {
-		return // keep the last one
+		pub.next = time.Now().Add(30 * time.Second) // keep the last one; soon again
+		return
 	}
+	pub.next = time.Now().Add(4*time.Minute + 30*time.Second) // before the next tick
 	if pub.ip != nil && !pub.ip.Equal(ip) {
 		log.Printf("the home's public address changed: %s (was %s)", ip, pub.ip)
 	}
@@ -196,8 +199,16 @@ func refreshPublicIP() {
 func lookPublicIP() net.IP {
 	cl := &http.Client{Timeout: 8 * time.Second}
 	for _, src := range publicIPSources {
+		src = strings.TrimSpace(src)
+		if src == "" {
+			continue
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
+		if err != nil {
+			cancel()
+			continue
+		}
 		r, err := cl.Do(req)
 		if err == nil {
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
@@ -217,7 +228,7 @@ func lookPublicIP() net.IP {
 // watchPublicIP: keep the address fresh, so the away name is right when
 // someone asks.
 func watchPublicIP(stop <-chan struct{}) {
-	t := time.NewTicker(5 * time.Minute)
+	t := time.NewTicker(30 * time.Second) // publicIP looks only when due
 	defer t.Stop()
 	for {
 		publicIP()
