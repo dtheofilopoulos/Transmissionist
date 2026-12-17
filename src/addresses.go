@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -111,7 +112,11 @@ func currentAddresses() Addresses {
 		}
 		return fmt.Sprintf("%s://%s:%d/transmission/web/", scheme, host, c.Port)
 	}
-	if ip := publicIP(); id != "" && ip != nil {
+	if n := ddnsName(); n != "" {
+		// A name of your own (Synology DDNS, say) that points at the home
+		// and has a certificate: the same address every time.
+		a.Away = url(httpsNow, n)
+	} else if ip := publicIP(); id != "" && ip != nil {
 		host := strings.ReplaceAll(ip.String(), ".", "-") + "." + id + qcDirect
 		a.Away = url(httpsNow && certs.covers(host), host)
 	}
@@ -158,6 +163,7 @@ func pingHandler(w http.ResponseWriter, r *http.Request) {
 var pub struct {
 	sync.Mutex
 	ip      net.IP
+	ddns    string    // a certificate's name that points at ip
 	next    time.Time // when to look again
 	running bool
 }
@@ -180,20 +186,73 @@ func publicIP() net.IP {
 	return ip
 }
 
+// ddnsName: a name of the NAS's certificates (not QuickConnect's, not a
+// wildcard) that points at the home's public address, such as
+// jeltz.synology.me with Synology DDNS. "" without one.
+func ddnsName() string {
+	publicIP()
+	pub.Lock()
+	defer pub.Unlock()
+	return pub.ddns
+}
+
+var lookupHost = func(ctx context.Context, h string) ([]string, error) {
+	return net.DefaultResolver.LookupHost(ctx, h)
+}
+
+func findDDNS(ip net.IP) string {
+	if ip == nil {
+		return ""
+	}
+	certs.refresh(false)
+	certs.mu.Lock()
+	var names []string
+	for n := range certs.byName {
+		if !strings.HasPrefix(n, "*.") && net.ParseIP(n) == nil && strings.Contains(n, ".") &&
+			!strings.HasSuffix(n, ".quickconnect.to") && !strings.HasSuffix(n, ".local") {
+			names = append(names, n)
+		}
+	}
+	certs.mu.Unlock()
+	sort.Strings(names)
+	for _, n := range names {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		addrs, err := lookupHost(ctx, n)
+		cancel()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			if x := net.ParseIP(a); x != nil && x.Equal(ip) {
+				return n
+			}
+		}
+	}
+	return ""
+}
+
 func refreshPublicIP() {
-	ip := lookPublicIP()
+	looked := lookPublicIP()
+	pub.Lock()
+	ip := pub.ip
+	pub.Unlock()
+	if looked != nil {
+		ip = looked
+	}
+	ddns := findDDNS(ip) // outside the lock: it asks DNS
 	pub.Lock()
 	defer pub.Unlock()
 	pub.running = false
-	if ip == nil {
+	pub.ddns = ddns
+	if looked == nil {
 		pub.next = time.Now().Add(30 * time.Second) // keep the last one; soon again
 		return
 	}
 	pub.next = time.Now().Add(4*time.Minute + 30*time.Second) // before the next tick
-	if pub.ip != nil && !pub.ip.Equal(ip) {
-		log.Printf("the home's public address changed: %s (was %s)", ip, pub.ip)
+	if pub.ip != nil && !pub.ip.Equal(looked) {
+		log.Printf("the home's public address changed: %s (was %s)", looked, pub.ip)
 	}
-	pub.ip = ip
+	pub.ip = looked
 }
 
 func lookPublicIP() net.IP {
