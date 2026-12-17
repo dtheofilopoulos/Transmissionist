@@ -167,7 +167,7 @@ func fetchLink(u string) ([]byte, error) {
 	}}
 	cl := &http.Client{
 		Timeout:   20 * time.Second,
-		Transport: &http.Transport{DialContext: d.DialContext, Proxy: nil, TLSHandshakeTimeout: 10 * time.Second},
+		Transport: &http.Transport{DialContext: d.DialContext, Proxy: nil, TLSHandshakeTimeout: 10 * time.Second, DisableKeepAlives: true},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
@@ -193,7 +193,13 @@ func fetchLink(u string) ([]byte, error) {
 
 // linkAllowed: where a shared link may lead (tests let it reach their own
 // server).
-var linkAllowed = publicAddr
+var linkAllowed = func(ip net.IP) bool {
+	// Not the home's own public address either (it leads back here).
+	if own := publicIP(); own != nil && own.Equal(ip) {
+		return false
+	}
+	return publicAddr(ip)
+}
 
 // publicAddr: an address on the internet (not loopback, private, link-local,
 // shared or reserved).

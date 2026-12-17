@@ -12,8 +12,9 @@ import (
 
 func TestSendToNAS(t *testing.T) {
 	setupDirs(t)
+	saved := linkAllowed
 	linkAllowed = func(net.IP) bool { return true }
-	defer func() { linkAllowed = publicAddr }()
+	defer func() { linkAllowed = saved }()
 	var got map[string]any
 	tr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Transmission-Session-Id") != "s" {
