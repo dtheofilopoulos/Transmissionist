@@ -256,6 +256,18 @@ async function api(path, body) {
 // Transmissionic's address: the same NAS, Transmissionist's port.
 function webuiURL(g) {
   if (!inDSM) return '/transmission/web/';
+  // DSM itself tells home from away: at home QuickConnect opens it on the
+  // NAS's own address (192-168-1-10.<ID>.direct.quickconnect.to, or the
+  // address itself).
+  const a = g && g.addresses;
+  if (a && (a.home || a.away)) {
+    const h = location.hostname;
+    const dashed = h.match(/^(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})\./);
+    const ip = dashed ? dashed.slice(1).join('.') : h;
+    const home = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip) || h.indexOf('.') < 0 || /\.(local|lan|home|home\.arpa|internal|localdomain)$/i.test(h);
+    if (home && a.home) return a.home;
+    if (!home && a.away) return a.away;
+  }
   let host = location.hostname;
   // A QuickConnect relay address doesn't reach other ports; the direct one does.
   const qc = host.match(/^([^.]+)\.(?:[^.]+\.)?quickconnect\.to$/i);

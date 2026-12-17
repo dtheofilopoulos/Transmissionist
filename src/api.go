@@ -182,6 +182,10 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, stateJSON(r))
 		return
 	}
+	if r.Method == http.MethodGet && p == "/transmissionist/api/addresses" {
+		writeJSON(w, 200, currentAddresses())
+		return
+	}
 	if r.Method != http.MethodPost || !sameOrigin(r) {
 		writeJSON(w, 400, map[string]string{"error": "bad_request"})
 		return
@@ -565,7 +569,7 @@ func stateJSON(r *http.Request) map[string]any {
 		"login":   map[string]any{"user": c.LoginUser, "sessionHours": c.SessionHours, "rememberDays": c.RememberDays, "homeNoLogin": c.HomeNoLogin, "atHome": atHome(r) || fromDSMWindow(r)},
 		"gateway": map[string]any{
 			"port": c.Port, "https": c.TLS != "off", "listening": listening, "error": listenErr,
-			"httpsNow": https, "cert": cert, "rootTask": certErr == nil,
+			"httpsNow": https, "cert": cert, "rootTask": certErr == nil, "addresses": currentAddresses(),
 		},
 		"transmission": map[string]any{"url": c.TransmissionURL, "user": c.TransmissionUser, "hasPassword": c.TransmissionPassword != ""},
 		"webui": map[string]any{

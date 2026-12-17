@@ -546,6 +546,10 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "bad_path"})
 		return
 	}
+	if p == "/transmissionist/ping" {
+		pingHandler(w, r)
+		return
+	}
 	if toHTTPS(w, r) {
 		return
 	}
