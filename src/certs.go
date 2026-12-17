@@ -34,6 +34,7 @@ type certStore struct {
 	def     *certInfo
 	stamp   string
 	checked time.Time
+	soonest time.Time // the first loaded certificate to expire
 }
 
 var certs = &certStore{byName: map[string]*certInfo{}}
@@ -77,7 +78,8 @@ func (s *certStore) refresh(force bool) {
 	}
 	stamp.WriteString(defaultID)
 	s.mu.Lock()
-	same := stamp.String() == s.stamp
+	// The same files, unless one of them has expired since (then it's dropped).
+	same := stamp.String() == s.stamp && (s.soonest.IsZero() || time.Now().Before(s.soonest))
 	s.mu.Unlock()
 	if same {
 		return
@@ -86,6 +88,7 @@ func (s *certStore) refresh(force bool) {
 	c := currentConfig()
 	byName := map[string]*certInfo{}
 	var def, dsmDef, first *certInfo
+	var soonest time.Time
 	now := time.Now()
 	for _, f := range list {
 		pair, err := tls.LoadX509KeyPair(f.chain, f.key)
@@ -108,6 +111,9 @@ func (s *certStore) refresh(force bool) {
 			names[i] = strings.ToLower(names[i])
 		}
 		ci := &certInfo{cert: &pair, names: names, expires: leaf.NotAfter, id: f.id}
+		if soonest.IsZero() || leaf.NotAfter.Before(soonest) {
+			soonest = leaf.NotAfter
+		}
 		for _, n := range names {
 			if old, ok := byName[n]; !ok || old.expires.Before(ci.expires) {
 				byName[n] = ci
@@ -135,7 +141,7 @@ func (s *certStore) refresh(force bool) {
 		def = first
 	}
 	s.mu.Lock()
-	s.byName, s.def, s.stamp = byName, def, stamp.String()
+	s.byName, s.def, s.stamp, s.soonest = byName, def, stamp.String(), soonest
 	s.mu.Unlock()
 	if len(byName) > 0 {
 		var ns []string
