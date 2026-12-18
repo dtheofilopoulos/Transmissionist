@@ -37,13 +37,13 @@
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
   header { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
-    padding: max(24px, env(safe-area-inset-top)) 16px 0; }
+    padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
   header img { flex: none; width: 36px; height: 36px; }
   header h1 { margin: 0; font-size: 18px; font-weight: 700; flex: 1; }
   header .ver { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 8px; }
   header a { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--r); white-space: nowrap;
     background: var(--primary-soft); color: var(--primary-text); text-decoration: none; font-weight: 600; font-size: 14px; }
-  main { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 16px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 16px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px 24px 16px; }
   h2 { margin: 0; padding: 12px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
   .lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
@@ -103,7 +103,7 @@
   .run ul { margin: 4px 0 0; padding-left: 18px; }
   details summary { cursor: pointer; color: var(--primary-text); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 520px) { header .ver { display: none; } section { padding: 4px 16px 14px; } main, header { padding-left: 10px; padding-right: 10px; } }
+  @media (max-width: 520px) { header .ver { display: none; } section { padding: 4px 16px 14px; } main, header { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } }
 </style>
 </head>
 <body>
@@ -271,6 +271,11 @@ let state = null;
 // In DSM's window the page comes from DSM itself, and its requests go to
 // Transmissionist through index.cgi, which checks the DSM sign-in.
 const inDSM = location.pathname.indexOf('/webman/3rdparty/') >= 0;
+// In the Home Screen app, Transmissionic opens in the same full-screen
+// window rather than in a browser sheet.
+if (!inDSM && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) {
+  document.getElementById('open').removeAttribute('target');
+}
 const dsmToken = (location.hash.match(/t=([^&]*)/) || [])[1] || '';
 
 async function api(path, body) {

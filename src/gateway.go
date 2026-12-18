@@ -642,6 +642,13 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		proxy(w, r, false)
 		return
 	}
+	// What a phone fetches without the session when adding the app to its
+	// Home Screen (the app's description, its icons and launch screens):
+	// served to everyone, so the app installs as a full-screen app. Nothing
+	// in them is private.
+	if publicWebUIFile(p) && serveWebUI(w, r) {
+		return
+	}
 	if signedIn(r) {
 		switch {
 		case p == "/" || p == "":
@@ -807,4 +814,17 @@ func vpnURL(c Config) string {
 		return c.VPNURL
 	}
 	return fmt.Sprintf("http://127.0.0.1:%d", n)
+}
+
+func publicWebUIFile(p string) bool {
+	if strings.Contains(p, "..") {
+		return false
+	}
+	switch {
+	case p == "/transmission/web/manifest.json":
+		return true
+	case strings.HasPrefix(p, "/transmission/web/assets/icon/"), strings.HasPrefix(p, "/transmission/web/assets/splash/"):
+		return strings.HasSuffix(p, ".png") || strings.HasSuffix(p, ".svg")
+	}
+	return false
 }

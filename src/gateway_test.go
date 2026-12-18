@@ -452,3 +452,19 @@ func TestHomeRefusesOtherSites(t *testing.T) {
 		t.Fatal("framed by another site let in")
 	}
 }
+
+func TestPublicWebUIFiles(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/transmission/web/manifest.json":                     true,
+		"/transmission/web/assets/icon/icon-192.png":          true,
+		"/transmission/web/assets/splash/splash-1-2-dark.png": true,
+		"/transmission/web/index.html":                        false,
+		"/transmission/web/assets/icon/../../default.json":    false,
+		"/transmission/web/assets/splash/x.json":              false,
+		"/transmission/web/vpn.json":                          false,
+	} {
+		if publicWebUIFile(p) != want {
+			t.Errorf("%s: want %v", p, want)
+		}
+	}
+}
